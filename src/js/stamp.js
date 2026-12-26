@@ -5,9 +5,10 @@ const show = (el, tone, status, big, words) => { el.dataset.tone = tone; el.repl
 
 export const stamp = {
   wait: (el, words) => { el.dataset.tone = ""; el.replaceChildren(put("big", "\u2026"), put("of", words)); },
-  // Small counts have held up in our checks. Large ones have not been tested, so none are printed.
-  guesses(el, kind, left, most) {
-    if (left > most) return show(el, "exposed", "Still not safe", "Not pinned down", `Our AI would need over ${most.toLocaleString("en-US")} guesses. A stronger one might need fewer.`);
+  // most: the largest count our checks back up. They cover every size for typed text, and up to a thousand for a box drawn by hand.
+  guesses(el, kind, left, most = Infinity) {
+    if (left > 1000 && left <= most && left < 0.5 * everyone(kind)) return show(el, "exposed", "Still not safe", left < 1e15 ? `About ${count(left)}` : count(left), "guesses needed by our AI. A stronger one might need fewer.");
+    if (left > 1000) return show(el, "exposed", "Still not safe", "Not pinned down", most < Infinity ? `Our AI would need over ${most.toLocaleString("en-US")} guesses. A stronger one might need fewer.` : "Our AI can't narrow this one down. A stronger one might.");
     const n = count(left), all = everyone(kind), from = all < 1e15 ? `, out of ${count(all)}` : "";
     show(el, "exposed", "Exposed", n === "1" ? "1 guess" : `${n} guesses`, `${n === "1" ? "is" : "are"} likely all our AI needs to find ${/^[aeiou]/.test(KINDS[kind].one) ? "the" : "this"} ${KINDS[kind].one}${from}.`);
   },

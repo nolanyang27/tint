@@ -113,7 +113,7 @@ export function startTry(config, ready) {
     last = r;
     if (s.covered || text !== s.text) return;
     paint(r);
-    stamp.guesses(meter, kind, r.best === text ? r.left : Math.max(2, r.left), config.trustCountsUpTo);   // a wrong first guess means at least two
+    stamp.guesses(meter, kind, r.best === text ? r.left : Math.max(2, r.left));   // a wrong first guess means at least two
     verdict.textContent = say(r);
   });
 

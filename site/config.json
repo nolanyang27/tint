@@ -3,13 +3,13 @@
   "repo": "https://github.com/nolanyang27/tint",
   "fontPx": 32,
   "maxLength": 32,
-  "sampleBlur": 0.22,
+  "sampleBlur": 0.24,
   "start": {
     "kind": "phone",
     "text": "(415) 555-0137",
     "font": "Open Sans",
     "hide": "gauss",
-    "strength": 0.2
+    "strength": 0.24
   },
   "slider": {
     "gauss": {
@@ -100,5 +100,5 @@
   },
   "results": [],
   "trustCountsUpTo": 1000,
-  "leastFit": -0.45
+  "leastFit": -0.1
 }

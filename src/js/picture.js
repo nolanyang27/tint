@@ -57,7 +57,7 @@ export function startPicture(config, ready) {
     const low = view.getBoundingClientRect().top + (mark.y + mark.h) * view.clientHeight / work.height, bar = $("act").getBoundingClientRect();
     if (getComputedStyle($("act")).position === "fixed" && low > bar.top - 24) scrollBy({ top: low - bar.top + 24 });
   }
-  const clean = m => { const a = Math.max(0, Math.min(m.x, m.x + m.w)), b = Math.max(0, Math.min(m.y, m.y + m.h)), c = Math.min(work.width, Math.max(m.x, m.x + m.w)), d = Math.min(work.height, Math.max(m.y, m.y + m.h)); return { x: Math.round(a), y: Math.round(b), w: Math.round(c - a), h: Math.round(d - b) }; };
+  const clean = m => { const a = Math.max(0, Math.min(m.x, m.x + m.w)), b = Math.max(0, Math.min(m.y, m.y + m.h)), c = Math.min(work.width, Math.max(m.x, m.x + m.w)), d = Math.min(work.height, Math.max(m.y, m.y + m.h)); const x = Math.round(a), y = Math.round(b); return { x, y, w: Math.round(c) - x, h: Math.round(d) - y }; };
 
   const measure = latest(async () => {
     if (ai !== "ready" || !mark || covered) return;

@@ -30,18 +30,22 @@ export function lineCrops(gray, w, h, box) {
   if (peak < 2) return [];
   const ink = (x, y) => { const d = Math.abs(at(x, y) - bg); return d > peak * 0.12 ? d : 0; };
   const rowInk = y => { let s = 0; for (let x = l; x < r; x++) s += ink(x, y); return s; };
-  // A loose box can hold bits of other lines, so keep the run of rows with the most ink.
-  let best = { sum: 0 }, run = null;
+  // A loose box can hold bits of other lines, so keep the run of rows nearest the middle of the drawn box.
+  const runs = [], middle = box.y + box.h / 2;
+  let run = null;
   for (let y = t; y <= b; y++) {
     const s = y < b ? rowInk(y) : 0;
     if (s) { run ??= { top: y, sum: 0, mid: 0 }; run.sum += s; run.mid += s * (y + 0.5); run.end = y + 1; }
-    else if (run) { if (run.sum > best.sum) best = run; run = null; }
+    else if (run) { runs.push(run); run = null; }
   }
-  if (!best.sum) return [];
+  if (!runs.length) return [];
+  const most = Math.max(...runs.map(q => q.sum)), away = q => Math.abs((q.top + q.end) / 2 - middle);
+  const best = runs.filter(q => q.sum > most / 4).reduce((p, q) => away(q) < away(p) ? q : p);
   const mid = best.mid / best.sum, tall = best.end - best.top;
   let x0 = r, x1 = l;
   for (let x = l; x < r; x++) for (let y = best.top; y < best.end; y++) if (ink(x, y)) { x0 = Math.min(x0, x); x1 = x + 1; break; }
   if (x1 - x0 < 1.3 * tall) return [];   // a dot, an icon, or a letter or two: too little to judge
+  if (x1 - x0 > 60 * tall) return [];   // a divider line, far too long and thin for text
   return RATIOS.map(k => {
     const fontPx = Math.max(6, tall / k), H = Math.round(1.5 * fontPx), pad = Math.round(0.75 * fontPx);
     const top = Math.round(mid + CAP_MIDDLE * fontPx - 1.10 * fontPx), left = x0 - pad, W = x1 - x0 + 2 * pad;

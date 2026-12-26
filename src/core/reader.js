@@ -32,7 +32,7 @@ function pixelate(src, w, h, b, ox = 0, oy = 0) {
 }
 
 // The fix. Takes no text and no picture on purpose: the result cannot depend on the secret.
-const COVER = 22; // always 22 font sizes wide and 1.5 tall
+const COVER = 24; // always 24 font sizes wide and 1.5 tall
 function cover(fontPx) { const w = Math.ceil(COVER * fontPx), h = Math.ceil(1.5 * fontPx); return { gray: new Float32Array(w * h), w, h }; }
 
 // ---------- picture to strip ----------
@@ -187,7 +187,9 @@ export async function loadReader({ ort, base = "./" }) {
   const [formats, calib] = await Promise.all([get("formats.json"), get("calibration.json").catch(() => ({}))]);
   const session = await ort.InferenceSession.create(new URL("reader.onnx", new URL(base, location.href)).href, { executionProviders: ["wasm"] });
   const machines = {}, machine = k => machines[k] ??= buildMachine(formats[k]);
-  const temp = calib.temperature ?? 1, level = calib.level90 ?? LEVEL;
+  const temp = calib.temperature ?? 1;
+  // The count at 90%, corrected on typefaces the network never saw. See calibration.json.
+  const count = post => { const n = left(post, LEVEL); return calib.levels ? left(post, calib.levels[calib.edges.filter(e => n > e).length]) : n; };
 
   async function scores(gray, w, h, fontPx) {
     const { strip, W } = prepare(gray, w, h, fontPx);
@@ -215,13 +217,13 @@ export async function loadReader({ ort, base = "./" }) {
       const base = { gray: g, w: pic.w, h: pic.h, networkMs: t1 - t0, decodeMs: t2 - t1, ms: t2 - t0, level: LEVEL, total: possible(kind) };
       if (!post || flat) return { ...base, flat, best: "", chars: [], left: base.total };
       const best = post.list[0].s;
-      return { ...base, best: toText(best), chars: letters(post, best, W, T).map(c => ({ ...c, x0: c.x0 * fontPx / EM, x1: c.x1 * fontPx / EM })), left: Math.min(base.total, left(post, level)) };
+      return { ...base, best: toText(best), chars: letters(post, best, W, T).map(c => ({ ...c, x0: c.x0 * fontPx / EM, x1: c.x1 * fontPx / EM })), left: Math.min(base.total, count(post)) };
     },
     async riskOnly(gray, w, h, fontPx, kind = "any") {
       const t0 = performance.now(), { z, T, flat } = await scores(gray, w, h, fontPx), total = possible(kind);
       const post = flat ? null : posterior(z, T, machine(kind), { temp });
       // fit: how well the picture agrees with this kind and text size, per step. Higher is better. It says nothing about the text.
-      return { left: post ? Math.min(total, left(post, level)) : total, total, level: LEVEL, fit: post ? post.Z / T : -Infinity, flat, ms: performance.now() - t0 };
+      return { left: post ? Math.min(total, count(post)) : total, total, level: LEVEL, fit: post ? post.Z / T : -Infinity, flat, ms: performance.now() - t0 };
     },
   };
 }
