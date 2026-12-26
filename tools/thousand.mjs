@@ -1,18 +1,19 @@
 // Records the 1,000-dot picture: made-up phone numbers, drawn, hidden and read by the site's own reader.
 // Usage: node tools/thousand.mjs http://localhost:8123 [how many]
 import { createRequire } from "node:module";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)("playwright");
 const site = process.argv[2], n = +(process.argv[3] ?? 1000), lanes = 4;
 const strengths = [0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.45, 0.5, 0.57];
 const browser = await chromium.launch();
 const parts = await Promise.all(Array.from({ length: lanes }, async (_, lane) => {
   const page = await browser.newPage();
-  await page.goto(site + "/licenses/arimo-OFL.txt");
+  await page.route("**/_src/**", r => r.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("../src/" + r.request().url().split("/_src/")[1], import.meta.url)) }));
+  await page.goto(site + "/licenses/archivo-OFL.txt");
   return page.evaluate(async ({ lane, lanes, n, strengths }) => {
     const ort = await import("/ort/ort.wasm.min.mjs"); ort.env.wasm.numThreads = 1;
-    ort.env.wasm.wasmBinary = await (await import("/js/download.js")).unpack("/ort/runtime.bin");
-    const { loadReader } = await import("/core/reader.js"), { mulberry } = await import("/core/core.js");
+    ort.env.wasm.wasmBinary = await (await import("/_src/js/download.js")).unpack("/ort/runtime.bin");
+    const { loadReader } = await import("/_src/core/reader.js"), { mulberry } = await import("/_src/core/core.js");
     const config = await (await fetch("/config.json")).json();
     for (const f of config.fonts) document.fonts.add(await new FontFace(f.family, `url(/fonts/${f.file})`).load());
     const reader = await loadReader({ ort, base: "/core/" }), out = [];

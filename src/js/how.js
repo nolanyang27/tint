@@ -1,6 +1,6 @@
 import { ask } from "./engine.js";
 import { count, about } from "./numbers.js";
-import { guessKind, KINDS } from "./kinds.js";
+import { guessKind, everyone, KINDS } from "./kinds.js";
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
@@ -13,7 +13,7 @@ export function startHow(config, ready, recorded) {
   ready.then(async () => {
     const s = config.start, kind = guessKind(s.text);
     const { read, strip, W, H, T, P, charset } = await ask("explain", { text: s.text, opts: { font: s.font, fontPx: config.fontPx, hide: s.hide, strength: s.strength, kind, gridX: 0, gridY: 0 } });
-    const answer = el("div", { className: "answer" }, el("span", { textContent: read.best }), el("small", { textContent: `${count(read.total)} ${KINDS[kind].many} fit the format. ${read.left < 1.5 ? "Only 1 is" : `${about(read.left)} are`.replace(/^a/, "A")} still likely after looking at the picture.` }));
+    const answer = el("div", { className: "answer" }, el("span", { textContent: read.best }), el("small", { textContent: `${count(everyone(kind))} ${KINDS[kind].many} fit the format. ${read.left < 1.5 ? "Only 1 is" : `${about(read.left)} are`.replace(/^a/, "A")} still likely after looking at the picture.` }));
     list.replaceChildren(
       step("The AI gets the blurred picture", "It isn't told the typeface or a single character.", image(read.gray, read.w, read.h, v => v), "The blurred phone number"),
       step("It becomes a small gray strip", `Every line of text is shrunk to ${H} pixels tall, so letter size stops mattering.`, image(strip, W, H, v => 255 - 255 * Math.max(0, v), true), "The same picture, much smaller"),

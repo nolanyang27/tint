@@ -117,4 +117,117 @@ test("odd input gets a clear message", async () => {
   assert.match(await text(page, "#pic-hint"), /isn't a picture/);
 });
 
+// ---- the picture screen, with awkward pictures ----
+// Draws blurred text in the page, opens it as a file, and marks a box around the letters themselves.
+async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall = 420, ink = "#1c2330", paper = "#fff", box = {} }) {
+  const made = await page.evaluate(async a => {
+    const c = new OffscreenCanvas(a.wide, a.tall), g = c.getContext("2d"); await document.fonts.load(`${a.px}px "Open Sans"`);
+    if (a.paper) { g.fillStyle = a.paper; g.fillRect(0, 0, a.wide, a.tall); }
+    g.filter = `blur(${a.sigma * a.px}px)`; g.fillStyle = a.ink; g.font = `${a.px}px "Open Sans"`; g.fillText(a.words, 120, a.tall / 2);
+    const w = g.measureText(a.words).width, bytes = new Uint8Array(await (await c.convertToBlob()).arrayBuffer());
+    return { w, bytes: Array.from(bytes) };
+  }, { words, sigma, px, wide, tall, ink, paper });
+  await page.setInputFiles("#file", { name: "shot.png", mimeType: "image/png", buffer: Buffer.from(made.bytes) }); await idle(page);
+  const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / wide;
+  const r = { x: 118, y: tall / 2 - 0.78 * px, w: made.w + 4, h: px, ...box };
+  await page.mouse.move(b.x + r.x * k, b.y + r.y * k); await page.mouse.down();
+  await page.mouse.move(b.x + (r.x + r.w) * k, b.y + (r.y + r.h) * k, { steps: 5 }); await page.mouse.up(); await idle(page);
+}
+// Everything in the shown picture that is neither the cover nor the plain background.
+const traces = (page, paper) => page.evaluate(paper => {
+  const c = document.querySelector("#pic-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let odd = 0, rows = new Set();
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] === 27 && d[i + 1] === 42 && d[i + 2] === 92) rows.add(Math.floor(i / 4 / c.width));
+    else if (Math.abs(d[i] - paper[0]) > 1 || Math.abs(d[i + 1] - paper[1]) > 1 || Math.abs(d[i + 2] - paper[2]) > 1) odd++;
+  }
+  return { odd, tall: rows.size };
+}, paper);
+
+test("the cover leaves no glow, and names of any length get the same cover", async () => {
+  const page = await open("picture");
+  for (const sigma of [0.15, 0.54, 1.0]) {
+    const heights = [];
+    for (const words of ["Al Yu", "Mara Ellison", "Bartholomew Fitzgerald"]) {
+      await openBlurred(page, { text: words, sigma }); await page.click("#fix");
+      assert.match(await text(page, "#pic-verdict"), /^Covered/, `${words} at ${sigma}`);
+      const left = await traces(page, [255, 255, 255]); assert.equal(left.odd, 0, `${words} at ${sigma}`); heights.push(left.tall);
+    }
+    // A letter with a tail, like g, may add one step. A person's hand-drawn box varies by more than that.
+    assert.ok(Math.max(...heights) - Math.min(...heights) <= 11, `cover heights at ${sigma}: ${heights}`);
+  }
+});
+
+test("a thin or partial box still hides the whole secret", async () => {
+  const page = await open("picture"), long = "bartholomew.fitzgerald@example.com";
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.15, box: { y: 196, h: 10 } }); await page.click("#fix");
+  assert.equal((await traces(page, [255, 255, 255])).odd, 0);
+  await openBlurred(page, { text: long, sigma: 0.15, box: { w: 90 } });
+  await page.check("[name=shape][value=box]"); await page.click("#fix");
+  assert.equal((await traces(page, [255, 255, 255])).odd, 0);
+});
+
+test("on a busy background it refuses to say covered", async () => {
+  const page = await open("picture"); await idle(page);
+  const noisy = await page.evaluate(async () => { const c = new OffscreenCanvas(700, 400), g = c.getContext("2d"), d = g.createImageData(700, 400); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : (i * 7919) % 251; g.putImageData(d, 0, 0); return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer())); });
+  await page.setInputFiles("#file", { name: "n.png", mimeType: "image/png", buffer: Buffer.from(noisy) }); await idle(page);
+  await page.focus("#pic-canvas"); await page.keyboard.press("ArrowRight"); await page.click("#fix");
+  assert.match(await text(page, "#pic-verdict"), /Something still shows/);
+});
+
+test("starting over or opening another picture never says covered", async () => {
+  const page = await open("picture"); await idle(page);
+  await page.click("#fix"); await page.click("#undo"); await page.waitForTimeout(1500);
+  assert.equal(await text(page, "#pic-verdict"), ""); assert.ok(await page.isHidden("#download"));
+  assert.equal(await page.evaluate(() => document.activeElement.id), "pic-canvas");
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.15 }); await page.click("#fix");
+  await openBlurred(page, { text: "(212) 555-0199", sigma: 0.15 }); await page.waitForTimeout(800);
+  assert.doesNotMatch(await text(page, "#pic-verdict"), /Covered/);
+});
+
+test("covering works when the AI never loads", async () => {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 700 }, reducedMotion: "reduce" }), page = await context.newPage(), said = [];
+  page.setDefaultTimeout(8000); page.on("pageerror", e => said.push(e.message));
+  await page.route("**/reader.onnx", r => r.abort());
+  await page.goto(`${SITE}/#picture`); await page.waitForTimeout(1200); await page.click("#fix");
+  assert.match(await text(page, "#pic-verdict"), /^Covered/); assert.ok(await page.isVisible("#download"));
+  await page.evaluate(() => { location.hash = "try"; }); await page.click("#cover-it"); await idle(page);
+  assert.match(await text(page, "#try-verdict"), /same cover/); assert.deepEqual(said, []);
+});
+
+test("the Try it cover replaces the picture, not just hides it", async () => {
+  const page = await open("try"); await idle(page); await page.click("#cover-it"); await idle(page);
+  assert.equal(await page.evaluate(() => { const c = document.querySelector("#try-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] * 65536 + d[i + 1] * 256 + d[i + 2]); return s.size; }), 1);
+});
+
+test("see-through pictures and colored text are measured, and a red button isn't called readable", async () => {
+  const page = await open("picture");
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); assert.match(await text(page, "#pic-verdict"), /This can be read/);
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); assert.match(await text(page, "#pic-verdict"), /This can be read/);
+  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /couldn't pin/);
+});
+
+test("the shipped files offer no reader to call", async () => {
+  for (const f of ["app.js", "worker.js"]) assert.doesNotMatch(await (await fetch(`${SITE}/js/${f}`)).text(), /\bexport\b/);
+  for (const f of ["core/core.js", "core/reader.js", "js/line.js"]) assert.equal((await fetch(`${SITE}/${f}`)).status, 404);
+});
+
+test("on a phone, swiping up over a tall picture scrolls, and swiping across marks the line", async () => {
+  const page = await open("picture", { size: { width: 390, height: 664 }, hasTouch: true, isMobile: true }); await idle(page);
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x0, y0, x1, y1) => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (x1 - x0) * i / 8, y: y0 + (y1 - y0) * i / 8 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await idle(page);
+  };
+  let b = await page.locator("#pic-canvas").boundingBox();
+  await swipe(b.x + b.width / 2, b.y + b.height - 20, b.x + b.width / 2, b.y - 60);
+  assert.ok(await page.evaluate(() => scrollY) > 60);
+  await page.evaluate(() => scrollTo(0, 0)); b = await page.locator("#pic-canvas").boundingBox();
+  const at = (x, y) => [b.x + x * b.width / 1080, b.y + y * b.height / 700];
+  await page.evaluate(() => { document.querySelector("#pic-verdict").textContent = ""; });
+  await swipe(...at(215, 290), ...at(520, 292));
+  assert.match(await text(page, "#pic-verdict"), /This can be read/);
+});
+
 });

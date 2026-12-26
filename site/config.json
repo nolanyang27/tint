@@ -7,7 +7,7 @@
   "start": {
     "kind": "phone",
     "text": "(415) 555-0137",
-    "font": "Inter",
+    "font": "Open Sans",
     "hide": "gauss",
     "strength": 0.15
   },
@@ -25,24 +25,24 @@
   },
   "fonts": [
     {
-      "family": "Inter",
-      "label": "Inter",
-      "file": "inter.woff2"
+      "family": "Open Sans",
+      "label": "Open Sans",
+      "file": "open-sans.woff2"
     },
     {
-      "family": "Arimo",
-      "label": "Arimo (Arial shapes)",
-      "file": "arimo.woff2"
+      "family": "Work Sans",
+      "label": "Work Sans",
+      "file": "work-sans.woff2"
     },
     {
-      "family": "Roboto",
-      "label": "Roboto",
-      "file": "roboto.woff2"
+      "family": "Albert Sans",
+      "label": "Albert Sans",
+      "file": "albert-sans.woff2"
     },
     {
-      "family": "Source Serif 4",
-      "label": "Source Serif",
-      "file": "source-serif-4.woff2"
+      "family": "PT Serif",
+      "label": "PT Serif",
+      "file": "pt-serif.woff2"
     }
   ],
   "fontsNote": "The AI never saw these four typefaces in training.",
@@ -86,5 +86,6 @@
     "heightEm": 2,
     "widthEm": 24
   },
-  "results": []
+  "results": [],
+  "trustCountsUpTo": 1000
 }

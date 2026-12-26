@@ -11,7 +11,7 @@ const at = p => new URL(p, import.meta.url).href;
 ort.env.wasm.numThreads = 1;
 ort.env.logLevel = "error";
 
-let reader, formats, model, session, settledAt = Infinity;
+let reader, model, session, settledAt = Infinity;
 
 let got = 0;
 const heard = bytes => self.postMessage({ progress: got += bytes });
@@ -22,28 +22,13 @@ async function boot({ fonts }) {
     self.fonts.add(face);
   }));
   [ort.env.wasm.wasmBinary, model] = await Promise.all([unpack(at("../ort/runtime.bin"), heard), watched(at("../core/reader.onnx"), heard)]);
-  [reader, formats] = await Promise.all([
-    loadReader({ ort: { ...ort, InferenceSession: { create: (_, how) => ort.InferenceSession.create(new Uint8Array(model), how) } }, base: at("../core/") }),
-    fetch(at("../core/formats.json")).then(r => r.json()),
-  ]);
+  reader = await loadReader({ ort: { ...ort, InferenceSession: { create: (_, how) => ort.InferenceSession.create(new Uint8Array(model), how) } }, base: at("../core/") });
   await reader.attackTyped("warm up", { font: fonts[0].family, fontPx: 32, hide: "gauss", strength: 0.1, kind: "any" });
   settledAt = performance.now();
   return {};
 }
 
-// Every secret of this kind, at any length the box can hold.
-const everyLength = kind => kind === "phone" ? 1e10 : kind === "card" ? 1e16
-  : formats[kind].totalByLength.slice(0, 37).reduce((a, b) => a + Number(b), 0);
-
-const isFlat = g => { for (let i = 1; i < g.length; i++) if (g[i] !== g[0]) return false; return true; };
-
-// A picture with one single color holds no information, so nothing can be ruled out.
-async function cover({ gray, w, h, fontPx, kind }) {
-  const r = await reader.riskOnly(gray, w, h, fontPx, kind), total = everyLength(kind);
-  return { left: isFlat(gray) ? total : Math.min(r.left, total), total, ms: r.ms, flat: isFlat(gray) };
-}
-
-// The attacker does not know the text size either, so try several and keep the best fit.
+// The attacker does not know the text size either, so try several and keep the likeliest one.
 async function risk({ gray, w, h, kind }) {
   let best = null, ms = 0;
   for (const c of lineCrops(gray, w, h)) {
@@ -52,7 +37,7 @@ async function risk({ gray, w, h, kind }) {
     const better = !best || (r.fit !== undefined ? r.fit > best.fit : r.left < best.left);
     if (better) best = { left: r.left, total: r.total, fit: r.fit };
   }
-  if (!best) { const total = everyLength(kind); return { left: total, total, ms, empty: true }; }
+  if (!best) return { empty: true, ms };
   return { left: best.left, total: best.total, ms };
 }
 
@@ -67,7 +52,7 @@ async function explain({ text, opts }) {
 }
 
 const jobs = {
-  boot, cover, risk, explain,
+  boot, risk, explain,
   typed: ({ text, opts }) => reader.attackTyped(text, opts),
   requests: async () => performance.getEntriesByType("resource").filter(e => e.startTime > settledAt).length,
 };

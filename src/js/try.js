@@ -1,5 +1,5 @@
 import { ask, latest, progress } from "./engine.js";
-import { guessKind, supported, makeUp } from "./kinds.js";
+import { guessKind, supported, makeUp, everyone } from "./kinds.js";
 import { gaussianBlur, pixelate } from "../core/core.js";
 import { drawStamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
@@ -9,6 +9,7 @@ export function startTry(config, ready) {
   const win = $("try-window"), canvas = $("try-canvas"), reading = $("try-reading"), verdict = $("try-verdict"), form = $("try-form");
   const secret = $("secret"), slider = $("strength"), font = $("font"), button = $("cover-it");
   let last = null, alive = false;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   secret.value = s.text; secret.maxLength = config.maxLength;
   for (const f of config.fonts) font.append(new Option(f.label, f.family, f.family === s.font, f.family === s.font));
@@ -84,27 +85,30 @@ export function startTry(config, ready) {
     paint(last);
   }
 
+  // The cover replaces the picture itself. It is one color and one size, so no secret can be told from another.
+  let closing;
+  function showCover(kind) {
+    drawStamp($("try-stamp"), { left: everyone(kind), total: everyone(kind), kind });
+    const none = document.createElement("span"); none.textContent = "Nothing to read"; reading.replaceChildren(none); reading.style.fontSize = "";
+    verdict.textContent = "Every secret gets this same cover. Type another one and see.";
+    clearTimeout(closing);
+    closing = setTimeout(() => { if (s.covered) wipe(); }, last && !still ? 560 : 0);   // after the window has closed
+  }
+  function wipe() {
+    last = null; canvas.width = config.cover.widthEm * config.fontPx; canvas.height = Math.round(1.5 * config.fontPx);
+    const x = canvas.getContext("2d"); x.fillStyle = `rgb(${config.cover.color})`; x.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
   const read = latest(async () => {
     const text = s.text;
     if (!check(text)) return;
-    if (!alive) { if (!s.covered) preview(); return; }
+    if (s.covered) return showCover(guessKind(text));
+    if (!alive) return preview();
     const kind = guessKind(text);
-    if (s.covered) {
-      // The cover fills the window whatever was typed, so the picture the AI gets never changes.
-      const { widthEm, heightEm, color } = config.cover, px = config.fontPx, w = widthEm * px, h = Math.round(heightEm * px);
-      const gray = new Float32Array(w * h).fill(Math.round(0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]));
-      const r = await ask("cover", { gray, w, h, fontPx: px, kind });
-      if (!s.covered) return;
-      drawStamp($("try-stamp"), { ...r, kind });
-      const none = document.createElement("span"); none.textContent = "Nothing to read"; reading.replaceChildren(none);
-      reading.style.fontSize = "";
-      verdict.textContent = "Every secret gets this same cover. Type another one and see.";
-      return;
-    }
     const r = await ask("typed", { text, opts: { font: s.font, fontPx: config.fontPx, hide: s.hide, strength: s.strength, kind, gridX: 0, gridY: 0 } });
     last = r;
     if (s.covered || text !== s.text) return;
-    paint(r); drawStamp($("try-stamp"), { left: r.left, total: r.total, kind });
+    paint(r); drawStamp($("try-stamp"), { left: r.left >= r.total * 0.9 ? everyone(kind) : r.left, total: everyone(kind), kind });
     verdict.textContent = say(r);
   });
 
@@ -126,15 +130,15 @@ export function startTry(config, ready) {
   function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }
   new ResizeObserver(() => { if (last && !s.covered) fit(last); }).observe(win);
 
-  progress.heard = bytes => { verdict.textContent = `Loading our AI, ${(bytes / 1e6).toFixed(1)} MB so far. This happens once.`; };
+  progress.heard = bytes => { if (!s.covered) verdict.textContent = `Loading our AI, ${(bytes / 1e6).toFixed(1)} MB so far. This happens once.`; };
   verdict.removeAttribute("role");
   setSlider();
   document.fonts.load(`${config.fontPx}px "${s.font}"`).then(read);
   ready.then(async () => {
     alive = true; verdict.setAttribute("role", "status"); check(s.text);
     await Promise.all(config.fonts.map(f => document.fonts.load(`${config.fontPx}px "${f.family}"`)));
-    const end = s.strength, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!still) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);
+    const end = s.strength;
+    if (!still && !s.covered) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);
     read();
   }).catch(() => { verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
   for (const type of ["pointerdown", "keydown", "input"]) form.addEventListener(type, () => { s.touched = true; }, { once: true });

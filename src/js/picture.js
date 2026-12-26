@@ -1,28 +1,37 @@
 // Check a picture. The worker answers with numbers only, so hidden text never reaches this file.
 import { ask, latest } from "./engine.js";
-import { KINDS, makeUp } from "./kinds.js";
+import { KINDS, makeUp, everyone } from "./kinds.js";
+import { coverArea } from "./cover.js";
 import { gaussianBlur } from "../core/core.js";
-import { about } from "./numbers.js";
 import { drawStamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 const MOST_PIXELS = 16e6;
-const grayOf = d => { const g = new Float32Array(d.length / 4); for (let i = 0; i < g.length; i++) g[i] = Math.round(0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]); return g; };
+// One plane of brightness. Colored text can match its background in gray, so use the channel where it stands out most.
+function planeOf(d) {
+  const mix = [[0.299, 0.587, 0.114], [1, 0, 0], [0, 1, 0], [0, 0, 1]], planes = mix.map(([r, g, b]) => Float32Array.from({ length: d.length / 4 }, (_, i) => Math.round(r * d[4 * i] + g * d[4 * i + 1] + b * d[4 * i + 2])));
+  const range = planes.map(p => { let lo = 255, hi = 0; for (const v of p) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; });
+  const best = range.indexOf(Math.max(...range));
+  return planes[range[best] > 1.3 * range[0] ? best : 0];
+}
 
 export function startPicture(config, ready) {
   const view = $("pic-canvas"), x = view.getContext("2d"), stamp = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
   const work = document.createElement("canvas"), wx = work.getContext("2d", { willReadFrequently: true });
-  let original = null, mark = null, covered = false, drag = null, alive = false;
+  let original = null, mark = null, covered = false, edited = false, drag = null, alive = false;
   for (const [k, v] of Object.entries(KINDS)) kind.append(new Option(v.label, k));
 
   function load(source, w, h) {
     const f = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h)));
     work.width = view.width = Math.round(w * f); work.height = view.height = Math.round(h * f);
+    wx.fillStyle = "#fff"; wx.fillRect(0, 0, work.width, work.height);   // see-through pictures are shown on white
     wx.drawImage(source, 0, 0, work.width, work.height);
     original = wx.getImageData(0, 0, work.width, work.height);
-    mark = null; covered = false; refresh();
+    reset();
   }
+  function reset() { mark = null; covered = edited = false; hint.textContent = ""; refresh(); }
   function refresh() {
-    $("fix").hidden = $("cover-shape").hidden = $("pic-what").hidden = covered; $("after").hidden = !covered; $("fix").disabled = !mark;
+    $("fix").hidden = $("cover-shape").hidden = $("pic-what").hidden = covered; $("after").hidden = !edited; $("fix").disabled = !mark;
+    $("fix").classList.toggle("reach", !!mark && !covered);
     if (!mark && !covered) { drawStamp(stamp, {}, "Drag a box around the blurred part"); verdict.textContent = ""; }
     draw();
   }
@@ -37,36 +46,58 @@ export function startPicture(config, ready) {
   const measure = latest(async () => {
     if (!alive || !mark || covered) return;
     const m = mark, k = kind.value;
-    const r = await ask("risk", { gray: grayOf(wx.getImageData(m.x, m.y, m.w, m.h).data), w: m.w, h: m.h, kind: k });
+    const r = await ask("risk", { gray: planeOf(wx.getImageData(m.x, m.y, m.w, m.h).data), w: m.w, h: m.h, kind: k });
     if (m !== mark || covered) return;
-    drawStamp(stamp, { ...r, kind: k });
-    verdict.textContent = r.empty ? "There's nothing in this box. Drag it over the blurred part."
-      : r.left <= 1000 ? `This can be read. Our AI narrows it to ${r.left < 1.5 ? "one" : about(r.left)} ${r.left < 1.5 ? KINDS[k].one : KINDS[k].many}.`
-      : r.left < r.total * 0.9 ? "This leaks. Our AI rules out most of the possibilities."
-      : "Our AI couldn't narrow this down. That doesn't make blur safe, so cover it anyway.";
+    // Small counts have held up in our checks. Large ones have not yet, so we don't print them.
+    const pinned = r.left <= config.trustCountsUpTo && r.left < r.total * 0.9;
+    if (r.empty) { drawStamp(stamp, {}, "Nothing to read here"); verdict.textContent = "There's nothing in this box. Drag it over the blurred part."; }
+    else if (pinned) { drawStamp(stamp, { left: r.left, total: everyone(k), kind: k }); verdict.textContent = "This can be read. Cover it before you send it."; }
+    else { drawStamp(stamp, { word: "Not pinned down", kind: k }); verdict.textContent = "Our AI couldn't pin this down. That doesn't make blur safe, so cover it anyway."; }
   });
 
+  // No AI needed: the cover is checked on the pixels themselves, right away.
   function fix() {
-    const em = mark.h / 1.5, tall = Math.ceil(Math.max(config.cover.heightEm * em, mark.h * 1.25)), y = Math.max(0, Math.round(mark.y + mark.h / 2 - tall / 2));
-    const wide = Math.round(config.cover.widthEm * em), left = Math.max(0, Math.round(mark.x - 0.75 * em));
-    const box = document.querySelector("[name=shape]:checked").value === "box" && mark.x + mark.w <= left + wide;
-    const area = box ? { x: left, y, w: Math.min(wide, work.width - left) } : { x: 0, y, w: work.width };
-    area.h = Math.min(tall, work.height - y);
+    const k = kind.value, shape = document.querySelector("[name=shape]:checked").value;
+    const area = coverArea(wx.getImageData(0, 0, work.width, work.height), mark, { ...config.cover, shape });
     wx.fillStyle = `rgb(${config.cover.color})`; wx.fillRect(area.x, area.y, area.w, area.h);
-    covered = true; refresh();
-    hint.textContent = "Another secret in this picture? Drag a box around it.";
-    ask("cover", { gray: grayOf(wx.getImageData(area.x, area.y, area.w, area.h).data), w: area.w, h: area.h, fontPx: em, kind: kind.value }).then(r => {
-      drawStamp(stamp, { ...r, kind: kind.value });
-      verdict.textContent = r.flat ? "Covered. The pixels underneath are gone from this picture." : "The cover didn't apply. Start over and try again.";
-      $("download").focus({ preventScroll: true });
-    });
+    const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
+    const solid = now.every((v, i) => v === (i % 4 === 3 ? 255 : config.cover.color[i % 4]));
+    covered = edited = true; refresh();
+    if (solid && area.sure) {
+      drawStamp(stamp, { left: everyone(k), total: everyone(k), kind: k });
+      verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
+      hint.textContent = (area.grew ? "We made the cover taller because the blur spread past your box. " : "") + "Another secret in this picture? Drag a box around it.";
+    } else {
+      drawStamp(stamp, { word: "Check the edges", kind: k });
+      verdict.textContent = "Something still shows right beside this cover. Drag a taller box and cover it again.";
+      hint.textContent = "On a photo or a busy background we can't tell text from picture, so look closely.";
+    }
+    $("download").focus({ preventScroll: true });
   }
 
   // drawing the box: pointer, then keyboard
   const spot = e => { const b = view.getBoundingClientRect(); return { x: (e.clientX - b.left) * work.width / b.width, y: (e.clientY - b.top) * work.height / b.height }; };
   view.onpointerdown = e => { view.setPointerCapture(e.pointerId); const p = spot(e); drag = p; };
-  view.onpointermove = e => { if (!drag) return; const p = spot(e); if (Math.hypot(p.x - drag.x, p.y - drag.y) < 4) return; covered = false; hint.textContent = ""; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
-  view.onpointerup = view.onpointercancel = () => { if (drag && mark && (mark.w < 8 || mark.h < 8)) { mark = null; refresh(); } drag = null; measure(); };
+  view.onpointermove = e => { if (!drag) return; const p = spot(e), unit = work.width / view.clientWidth; if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6 * unit) return; covered = false; hint.textContent = ""; drag.moved = true; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
+  view.onpointerup = e => {
+    if (drag?.moved) {
+      if (mark.h < mark.w && e.pointerType !== "mouse") mark = aroundLine(mark);
+      if (mark.w < 8 || mark.h < 8) mark = null;
+      refresh(); measure();
+    }
+    drag = null;
+  };
+  view.onpointercancel = () => { if (drag?.moved) { mark = null; refresh(); } drag = null; };
+  // A finger swipe is a rough line through the text, so take in the rest of that line.
+  function aroundLine(m) {
+    const d = wx.getImageData(m.x, 0, Math.max(1, m.w), work.height).data, W = Math.max(1, m.w);
+    const busy = y => { for (let k = 0; k < 3; k++) { let lo = 255, hi = 0; for (let x = 0; x < W; x++) { const v = d[4 * (y * W + x) + k]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > 6) return true; } return false; };
+    let a = m.y, b = m.y + m.h; const most = work.width / 8;
+    while (a > 0 && m.y - a < most && busy(a - 1)) a--;
+    while (b < work.height && b - m.y - m.h < most && busy(b)) b++;
+    const pad = Math.round((b - a) * 0.18);
+    return clean({ x: m.x, y: a - pad, w: m.w, h: b - a + 2 * pad });
+  }
   view.onkeydown = e => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!d) return;
@@ -81,7 +112,7 @@ export function startPicture(config, ready) {
 
   kind.onchange = () => measure();
   $("fix").onclick = fix;
-  $("undo").onclick = () => { wx.putImageData(original, 0, 0); covered = false; mark = null; hint.textContent = ""; refresh(); };
+  $("undo").onclick = () => { wx.putImageData(original, 0, 0); reset(); view.focus({ preventScroll: true }); };
   const png = () => new Promise(done => work.toBlob(done, "image/png"));   // re-encoded from pixels, so no metadata comes along
   $("download").onclick = async () => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(await png()); a.download = "covered.png"; a.click();
@@ -99,13 +130,14 @@ export function startPicture(config, ready) {
   }
   $("file").onchange = e => { open(e.target.files[0]); e.target.value = ""; };
   const sheet = $("sheet");
-  sheet.ondragover = e => { e.preventDefault(); sheet.classList.add("drop"); };
-  sheet.ondragleave = () => sheet.classList.remove("drop");
-  sheet.ondrop = e => { e.preventDefault(); sheet.classList.remove("drop"); open(e.dataTransfer.files[0]); };
+  // Catch drops anywhere, so a near miss doesn't make the browser leave the page.
+  addEventListener("dragover", e => { e.preventDefault(); sheet.classList.add("drop"); });
+  addEventListener("dragleave", e => { if (!e.relatedTarget) sheet.classList.remove("drop"); });
+  addEventListener("drop", e => { e.preventDefault(); sheet.classList.remove("drop"); if (!$("picture").hidden) open(e.dataTransfer.files[0]); });
   addEventListener("paste", e => { if ($("picture").hidden) return; const f = [...(e.clipboardData?.files ?? [])][0]; if (f) { e.preventDefault(); open(f); } });
   new ResizeObserver(draw).observe(sheet);
 
-  Promise.all([400, 600].map(w => document.fonts.load(`${w} 28px Archivo`)).concat(document.fonts.load('28px "Inter"'))).then(() => {
+  Promise.all([400, 600].map(w => document.fonts.load(`${w} 28px Archivo`)).concat(document.fonts.load('28px "Open Sans"'))).then(() => {
     const s = ticket(config); load(s.canvas, s.canvas.width, s.canvas.height); mark = s.mark; refresh(); measure();
   });
   ready.then(() => { alive = true; measure(); }).catch(() => { verdict.textContent = "Our AI didn't load. You can still cover and save the picture."; });
@@ -116,7 +148,7 @@ export function startPicture(config, ready) {
 function ticket(config) {
   const c = document.createElement("canvas"); c.width = 1080; c.height = 700;
   const g = c.getContext("2d", { willReadFrequently: true }), px = 28;
-  const text = (t, x, y, size = px, color = "#1c2330", weight = 400) => { g.font = `${weight} ${size}px Inter`; g.fontKerning = "none"; g.fillStyle = color; g.fillText(t, x, y); };
+  const text = (t, x, y, size = px, color = "#1c2330", weight = 400) => { g.font = `${weight} ${size}px "Open Sans"`; g.fontKerning = "none"; g.fillStyle = color; g.fillText(t, x, y); };
   g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 700);
   g.fillStyle = "#eef0f3"; g.fillRect(0, 0, 1080, 84);
   text("Ticket 4821", 48, 53, 30); text("Open", 960, 53, 26, "#1b7a43");

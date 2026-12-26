@@ -1,8 +1,8 @@
 @font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-@font-face { font-family: "Inter"; src: url(fonts/inter.woff2) format("woff2"); }
-@font-face { font-family: "Arimo"; src: url(fonts/arimo.woff2) format("woff2"); }
-@font-face { font-family: "Roboto"; src: url(fonts/roboto.woff2) format("woff2"); }
-@font-face { font-family: "Source Serif 4"; src: url(fonts/source-serif-4.woff2) format("woff2"); }
+@font-face { font-family: "Open Sans"; src: url(fonts/open-sans.woff2) format("woff2"); }
+@font-face { font-family: "Work Sans"; src: url(fonts/work-sans.woff2) format("woff2"); }
+@font-face { font-family: "Albert Sans"; src: url(fonts/albert-sans.woff2) format("woff2"); }
+@font-face { font-family: "PT Serif"; src: url(fonts/pt-serif.woff2) format("woff2"); }
 :root {
   --field: #27408b;      /* the printed inside of the envelope */
   --face: #e8edf7;       /* envelope paper */
@@ -40,11 +40,11 @@ h2 { font-weight: 700; font-stretch: 106%; font-size: clamp(24px, 2.4vw, 32px); 
 .top { display: grid; grid-template-columns: 1fr auto; gap: 24px 40px; align-items: start; margin-bottom: 18px; }
 
 /* the stamp: how many secrets are still possible */
-.stamp { --r: 5px; width: 262px; min-height: 140px; padding: 16px 20px 15px; background: var(--paper); display: flex; flex-direction: column;
+.stamp { --r: 5px; width: 286px; min-height: 140px; padding: 16px 20px 15px; background: var(--paper); display: flex; flex-direction: column;
   filter: drop-shadow(0 1px 1px rgb(20 32 70 / .28));
   mask: radial-gradient(circle var(--r) at 50% 0, #0000 98%, #000) 0 0 / 15px 51% repeat-x, radial-gradient(circle var(--r) at 50% 100%, #0000 98%, #000) 0 100% / 15px 51% repeat-x; }
 .stamp .big { font-weight: 760; font-stretch: 96%; font-size: 37px; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.stamp .of { color: var(--soft); font-size: 15px; line-height: 1.35; margin-top: 4px; }
+.stamp .of { color: var(--soft); font-size: 14.5px; line-height: 1.33; margin-top: 4px; }
 .tens { display: flex; gap: 3px; margin-top: auto; padding-top: 12px; }
 .tens i { flex: 1; height: 13px; border-radius: 1px; background: linear-gradient(90deg, var(--field) var(--on, 100%), #dbe2f0 var(--on, 100%)); }
 
@@ -100,7 +100,7 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .desk { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; align-items: start; }
 .sheet { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 6px; padding: 10px; text-align: center; }
 .sheet.drop { outline: 3px dashed var(--field); outline-offset: -8px; }
-.sheet canvas { display: block; margin: 0 auto; max-width: 100%; max-height: 1000px; touch-action: none; cursor: crosshair; }
+.sheet canvas { display: block; margin: 0 auto; max-width: 100%; max-height: 1000px; touch-action: pan-y; cursor: crosshair; }
 .side { display: grid; gap: 16px; position: sticky; top: 16px; }
 .side .stamp { width: 100%; }
 .side .verdict { margin: 0; }
@@ -175,6 +175,11 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .dots-row { flex-wrap: wrap; }
   #results dl > div { grid-template-columns: 1fr; gap: 6px; }
   .side { position: static; }
+  .cover.reach { position: fixed; left: 18px; right: 18px; bottom: 14px; z-index: 5; box-shadow: 0 6px 24px rgb(20 32 70 / .45); }
+  body:has(.reach) footer { padding-bottom: 88px; }
+  .ticks button:nth-child(even) { top: 17px; }
+  .ticks button:nth-child(even)::before { top: -17px; height: 20px; }
+  .ticks { height: 50px; }
   .desk, .pair, .steps li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }
