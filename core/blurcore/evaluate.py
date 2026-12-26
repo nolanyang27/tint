@@ -17,6 +17,12 @@ KINDS7 = ["phone", "card", "code", "name", "email", "address", "random"]
 def load(run, which="ema"):
     c = torch.load(RUNS / run / "last.pt", weights_only=True); m = Reader(**c["cfg"]); m.load_state_dict(c[which]); return m.eval()
 
+def load_shipped():
+    """The exact file the browser gets, run by ONNX Runtime."""
+    import onnxruntime as ort
+    o = ort.SessionOptions(); o.intra_op_num_threads = torch.get_num_threads(); s = ort.InferenceSession(str(RUNS.parent / "web/reader.onnx"), o)
+    return lambda x, width: torch.from_numpy(np.concatenate([np.pad(z := s.run(None, {"strip": x[i:i + 1, :, :, :int(w)].numpy()})[0], ((0, 0), (0, 2 * ((x.shape[3] + 3) // 4) - z.shape[1]), (0, 0))) for i, w in enumerate(width)]))
+
 def pictures(split, hide_kind, strength, n, seed=11, kinds=KINDS7, hard=False, fams=None, jpeg=None, size=None):
     fams = fams or families(split); rng = np.random.default_rng([seed, int(strength * 1000), len(hide_kind)]); m = MadeUp(split, f"{seed}{hide_kind}{strength}")
     out = []
@@ -69,14 +75,14 @@ def opening(model, split, n, pool):
             print(f"{hk:7}{st:.2f}  all {ok.mean():4.0%}  " + "  ".join(f"{k} {np.mean([o for o, t in zip(ok, it) if t['kind'] == k]):4.0%}" for k in ("phone", "name", "code", "email")) + f"  (n={n})", flush=True)
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("--opening", action="store_true"); a.add_argument("--matched", action="store_true"); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
+    a = argparse.ArgumentParser(); a.add_argument("--opening", action="store_true"); a.add_argument("--shipped", action="store_true"); a.add_argument("--matched", action="store_true"); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
     a.add_argument("--hard", action="store_true"); a.add_argument("--jpeg", type=int); a.add_argument("--open-final-set", action="store_true"); a = a.parse_args()
     if a.split == "test" and not a.open_final_set: raise SystemExit("The final set is locked.")
-    torch.set_num_threads(a.threads); model = load(a.run); rows = []
+    torch.set_num_threads(a.threads); model = load_shipped() if a.shipped else load(a.run); rows = []
     with mp.get_context("fork").Pool(a.threads) as pool:
         if a.matched: return matched(model, a.split, a.n, pool)
         if a.opening: return opening(model, a.split, a.n, pool)
-        print(f"run={a.run} split={a.split} n={a.n} per row  fonts={[f['family'] for f in families(a.split)]}")
+        print(f"run={a.run}{' (shipped 8-bit file)' if a.shipped else ''} split={a.split} n={a.n} per row  fonts={[f['family'] for f in families(a.split)]}")
         print("hide    share  no-rule  with-format [95% range]  char-err | " + " ".join(f"{k[:6]:>6}" for k in KINDS7) + " | by font")
         for hk, st, size in [(*g, None) for g in GRID] + REAL:
             it = decode_all(scores(model, pictures(a.split, hk, st, a.n, hard=a.hard, jpeg=a.jpeg, size=size)), pool)
@@ -85,5 +91,5 @@ def main():
             by = lambda key: {v: float(np.mean([o for o, t in zip(ok, it) if t[key] == v])) for v in dict.fromkeys(t[key] for t in it)}
             bk, bf = by("kind"), by("font"); rows.append(dict(hide=hk, strength=st, size=size, n=a.n, greedy=float(g), exact=float(ok.mean()), lo=lo, hi=hi, cer=float(cer), kind=bk, font=bf))
             print(f"{hk:7} {st:.2f}{'*' if size else ' '}  {g:6.1%}   {ok.mean():6.1%} [{lo:.0%}-{hi:.0%}]        {cer:6.1%} | " + " ".join(f"{bk[k]:6.0%}" for k in KINDS7) + " | " + " ".join(f"{v:.0%}" for v in bf.values()), flush=True)
-    (RUNS / a.run / f"eval-{a.split}{'-hard' if a.hard else ''}{f'-jpeg{a.jpeg}' if a.jpeg else ''}.json").write_text(json.dumps(rows, indent=1))
+    (RUNS / a.run / f"eval-{a.split}{'-shipped' if a.shipped else ''}{'-hard' if a.hard else ''}{f'-jpeg{a.jpeg}' if a.jpeg else ''}.json").write_text(json.dumps(rows, indent=1))
 if __name__ == "__main__": main()

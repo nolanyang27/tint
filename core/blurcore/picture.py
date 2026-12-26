@@ -11,7 +11,7 @@ FONTS = pathlib.Path(__file__).resolve().parent.parent / "fonts"
 EM, H = 16, 24          # the network sees text at 16 px font size in a 24 px strip
 MARGIN = 0.75           # default space left and right of the text, in font sizes
 
-COVER = 22              # the solid cover is always 22 font sizes wide and 1.5 tall, whatever it hides
+COVER = 24              # the solid cover is always 24 font sizes wide and 1.5 tall, whatever it hides
 
 def cover(size):
     """The fix. Takes no text and no picture on purpose: the result cannot depend on the secret."""

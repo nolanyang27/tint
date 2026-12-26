@@ -16,7 +16,7 @@ Reading hidden text is useful to anyone who finds a badly blurred screenshot, so
 |---|---|
 | `blurcore/made_up.py` | Makes phone numbers, cards, names, emails, addresses and codes. Card numbers always fail the Luhn check |
 | `blurcore/picture.py` | Draws the text, hides it with blur or blocks, prepares the strip for the network, and makes the cover |
-| `blurcore/model.py` | The network: convolutions, four attention layers, and a CTC output |
+| `blurcore/model.py` | The network: convolutions and a CTC output. Version 1 is convolutions only. Version 2 adds four attention layers, so a clear 7 helps read a faint 7 |
 | `blurcore/train.py`, `optim.py` | Training, on pictures drawn as it goes |
 | `blurcore/formats.py`, `decode.py` | Format rules, exact decoding and the leak meter |
 | `blurcore/evaluate.py` | Accuracy on typefaces and names never used in training |
