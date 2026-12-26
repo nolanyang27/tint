@@ -9,7 +9,7 @@ import numpy as np, torch
 from .evaluate import KINDS7, RUNS, load, pictures, scores
 from .decode import read, truth, left
 from .picture import families
-CELLS = [("gauss", s) for s in (.1, .15, .2, .25, .29, .35, .54)] + [("blocks", s) for s in (.15, .2, .25, .3, .39, .5, .57)]
+CELLS = [("gauss", s) for s in (.1, .15, .2, .25, .29, .35, .54, 1., 1.5)] + [("blocks", s) for s in (.15, .2, .25, .3, .39, .5, .57, 1., 1.5)]
 
 def one(a):
     z, kind, text, temp = a; r = read(z, kind, temp, 400)
@@ -43,6 +43,9 @@ def main():
         if s.sum(): print(f"meter says {lo:g}-{hi:g} left: truth inside {hits[s].mean():.1%} of {s.sum()}"); report["by_left"].append(dict(lo=lo, hi=float(hi), inside=float(hits[s].mean()), n=int(s.sum())))
     for hk in ("gauss", "blocks"):
         s = np.array([t["hide"] == hk for t in D]); print(hk, f"inside {hits[s].mean():.1%} of {s.sum()}"); report[hk] = float(hits[s].mean())
+    print("median count for a phone number (out of 10 billion), by strength:"); report["phones"] = []
+    for hk, st in CELLS:
+        v = [n for n, t in zip(N, D) if t["kind"] == "phone" and t["hide"] == hk and t["st"] == st]; report["phones"].append(dict(hide=hk, strength=st, median=float(np.median(v)), n=len(v))); print(f"  {hk} {st}: {np.median(v):.3g} (n={len(v)})")
     T, lev = fit(np.ones(len(D), bool)); (RUNS / a.run / "k3.json").write_text(json.dumps(report, indent=1))
     pathlib.Path(__file__).parent.parent.joinpath("web/calibration.json").write_text(json.dumps(dict(temperature=T, level90=lev, run=a.run, n=len(D)))); print("shipped", T, round(lev, 4))
 if __name__ == "__main__": main()
