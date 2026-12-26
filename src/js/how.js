@@ -91,7 +91,7 @@ async function thousand(recorded, start) {
     $("dots-low").hidden = n > data.n / 10;
     slider.setAttribute("aria-valuetext", `${pct} percent of letter size, ${n} of ${data.n} read exactly`);
   }
-  slider.max = data.strengths.length - 1; slider.value = Math.max(0, data.strengths.indexOf(start));
+  slider.max = data.strengths.length - 1; const away = v => Math.abs(v - start); slider.value = data.strengths.indexOf(data.strengths.reduce((a, b) => away(b) < away(a) ? b : a));
   slider.oninput = draw;
   for (const r of box.querySelectorAll("[name=dots-hide]")) r.onchange = () => { hide = r.value; draw(); };
   addEventListener("resize", draw);

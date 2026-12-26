@@ -3,13 +3,13 @@
   "repo": "https://github.com/nolanyang27/tint",
   "fontPx": 32,
   "maxLength": 32,
-  "sampleBlur": 0.24,
+  "sampleBlur": 0.27,
   "start": {
     "kind": "phone",
     "text": "(415) 555-0137",
     "font": "Open Sans",
     "hide": "gauss",
-    "strength": 0.24
+    "strength": 0.27
   },
   "slider": {
     "gauss": {
@@ -116,7 +116,7 @@
         "strength": 0.29,
         "where": "a typical tool on a sharp screen",
         "right": 66,
-        "low": 64,
+        "low": 63,
         "high": 68,
         "before": 24,
         "n": "1,400"
@@ -127,7 +127,7 @@
         "where": "a typical tool on an ordinary screen",
         "right": 0,
         "low": 0,
-        "high": 0,
+        "high": 0.3,
         "before": 0,
         "n": "1,400"
       },
@@ -157,7 +157,7 @@
         "where": "a typical tool on an ordinary screen",
         "right": 0,
         "low": 0,
-        "high": 0,
+        "high": 0.3,
         "before": 0,
         "n": "1,400"
       }
