@@ -17,8 +17,10 @@ const CUT = 1.2;        // this much changing color along the cover's edge, in l
 export function coverArea(picture, box, options) {
   const x = Math.floor(box.x), y = Math.floor(box.y), mark = { x, y, w: Math.ceil(box.x + box.w) - x, h: Math.ceil(box.y + box.h) - y };
   // In a JPEG every pixel near the text is a little off. Counting those would make the cover far too tall.
-  const exact = options.lossy ? null : measure(picture, mark, options, true);
-  return exact?.sure ? exact : measure(picture, mark, options, false);
+  // Only the exact look may call a box empty.
+  const look = strict => measure(picture, mark, options, strict), first = look(!options.lossy);
+  if (options.lossy ? !first.blank : first.sure) return first;
+  return look(!!options.lossy);
 }
 
 function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm }, strict) {
@@ -219,8 +221,16 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     parted[step] = false;
     const far = Math.ceil(reach), slack = strict ? 0 : 8;
     // Something else on the same line may reach further up or down than the marked text. Start past that too.
+    const known = []; let last = x;               // where each upright edge ends, and the column that failed in the row before
+    const content = (u, y) => {                    // does this column change color, and not as the side of something upright?
+      if (known[u] >= step * y || apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) <= slack || runsOn(u, y, step, size)) return false;
+      const ends = [edgeEnd(u, 1, y, step), edgeEnd(u + 1, -1, y, step)].filter(q => q.crossed || q.off || q.away > RULE * size);
+      if (ends.length) known[u] = step * middle + Math.max(...ends.map(q => q.away)) - 1;
+      return !ends.length;
+    };
     const quiet = y => {
-      for (let u = x; u < x + w - 1; u++) if (apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) > slack && !runsOn(u, y, step, size)) { const e = edgeEnd(u, 1, y, step), f = edgeEnd(u + 1, -1, y, step); if (![e, f].some(q => q.crossed || q.off || q.away > RULE * size)) return false; }
+      if (content(last, y)) return false;
+      for (let u = x; u < x + w - 1; u++) if (content(u, y)) { last = u; return false; }
       return strict || uneven(y, step) <= 0.6 * size;
     };
     let own = step < 0 ? up : down;
@@ -242,15 +252,16 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     const glows = y => { const line = rowColor(y), page = rowColor(first); let starts = 0, on = false; for (let u = x; u < x + w; u++) if (apart(u, first, page) <= noise) { const d = apart(u, y, line), was = on; on = d > 0 && d <= FAINT; if (on && !was) starts++; } return starts > 0 && (strict || starts <= 2); };
     for (let n = own + 2, last = own; n <= most + CLEAN_ROWS && within(middle + step * n); n++) {
       if (!differs(middle + step * n)) continue;
-      let m = n, peak = 0, faint = false;         // the rows that differ, up to the next clean gap or one letter
-      for (let v = n; v <= n + em && v - m <= CLEAN_ROWS && within(middle + step * v); v++) if (differs(middle + step * v)) { m = v; peak = Math.max(peak, strongest(middle + step * v)); faint ||= glows(middle + step * v); }
+      let m = n, peak = 0, faint = false;         // the rows that differ, up to the next clean gap or a few letters
+      for (let v = n; v <= n + 3 * size && v - m <= CLEAN_ROWS && within(middle + step * v); v++) if (differs(middle + step * v)) { m = v; peak = Math.max(peak, strongest(middle + step * v)); faint ||= glows(middle + step * v); }
       const thin = m - n < 2 + 0.15 * em;
       const close = n <= last + Math.max(CLEAN_ROWS, strict ? 0 : 0.4 * spread);   // in a JPEG a narrow gap can hide the faintest glow
       if (peak < NEIGHBOR || thin && (faint || close)) { last = n = m; continue; }   // the marked text's own speckle or glow, or a line right beside it
       if (close) return most;
       parted[step] = true;
+      let begins = n; if (!strict) while (begins > last + CLEAN_ROWS && strongest(middle + step * (begins - 1)) > FAINT) begins--;
       // A JPEG hides where the neighbor's own glow begins, so leave it some room.
-      return Math.min(most, strict ? n - 1 : Math.min(n - 1, Math.max(last + 10 + Math.round(0.5 * spread), n - 1 - Math.round(0.35 * em))));
+      return Math.min(most, strict ? n - 1 : Math.min(n - 1, Math.max(last + 10 + Math.round(0.5 * spread), begins - 1 - Math.round(0.35 * em))));
     }
     return most;
   };

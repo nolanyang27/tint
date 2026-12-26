@@ -93,7 +93,7 @@ export function startPicture(config, ready) {
     } else if (good) {
       stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
-      hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "Its blur runs into the lines next to it, so the cover takes those in too. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
+      hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "To be sure nothing shows, this cover takes in the lines next to it too. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
       stamp.edges(meter);
       verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Start over with a taller box." : "We can't tell if something still shows beside this cover. Look closely, or start over with a taller box.";
