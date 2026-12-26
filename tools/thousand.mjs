@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)("playwright");
 const site = process.argv[2], n = +(process.argv[3] ?? 1000), lanes = 4;
-const strengths = [0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.45, 0.5, 0.57];
+const strengths = [0.08, 0.12, 0.16, 0.2, 0.24, 0.29, 0.32, 0.36, 0.4, 0.45, 0.54, 0.57];
 const browser = await chromium.launch();
 const parts = await Promise.all(Array.from({ length: lanes }, async (_, lane) => {
   const page = await browser.newPage();
@@ -20,7 +20,8 @@ const parts = await Promise.all(Array.from({ length: lanes }, async (_, lane) =>
     const reader = await loadReader({ ort, base: "/core/" }), out = [];
     for (let i = lane; i < n; i += lanes) {
       const r = mulberry(7000 + i), d = k => Array.from({ length: k }, () => Math.floor(r() * 10)).join("");
-      const text = `(${d(3)}) 555-${d(4)}`, font = config.fonts[i % config.fonts.length].family, row = { i };
+      const text = `(${r() < 0.5 ? 0 : 1}${d(2)}) ${d(3)}-${d(4)}`,   // no area code starts with 0 or 1, so none of these can be anyone's number
+        font = config.fonts[i % config.fonts.length].family, row = { i };
       for (const hide of ["gauss", "blocks"]) row[hide] = await strengths.reduce(async (p, s) => {
         const a = await p, side = Math.max(1, Math.round(s * 32));
         const x = await reader.attackTyped(text, { font, fontPx: 32, hide, strength: s, kind: "phone", gridX: Math.floor(r() * side), gridY: Math.floor(r() * side), draws: 200 });
