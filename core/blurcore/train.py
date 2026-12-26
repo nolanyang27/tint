@@ -6,6 +6,7 @@ import argparse, copy, json, math, os, time, pathlib
 import numpy as np, torch, torch.nn.functional as F
 from .made_up import CHARSET, KINDS, MadeUp
 from .model import Reader, steps
+from .optim import Muon
 from .picture import EM, H, families, random_hide, sample
 RUNS = pathlib.Path(__file__).resolve().parent.parent / "runs"
 IDX = {c: i + 1 for i, c in enumerate(CHARSET)}
@@ -56,36 +57,38 @@ def quick_dev(model, n=96):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--name"); a.add_argument("--fonts", default="train15"); a.add_argument("--minutes", type=float)
-    a.add_argument("--bs", type=int, default=64); a.add_argument("--lr", type=float, default=2e-3); a.add_argument("--init"); a.add_argument("--vary", action="store_true"); a.add_argument("--cfg", default="{}"); a.add_argument("--resume", action="store_true")
+    a.add_argument("--bs", type=int, default=64); a.add_argument("--lr", type=float, default=2e-3); a.add_argument("--init"); a.add_argument("--muon", action="store_true"); a.add_argument("--vary", action="store_true"); a.add_argument("--cfg", default="{}"); a.add_argument("--resume", action="store_true")
     a.add_argument("--threads", type=int, default=3); a.add_argument("--ramp", type=float, default=.15); a = a.parse_args()
     torch.set_num_threads(a.threads); out = RUNS / a.name; out.mkdir(parents=True, exist_ok=True)
     model = Reader(**json.loads(a.cfg)).to(memory_format=torch.channels_last); ema = copy.deepcopy(model)
-    decay = [p for p in model.parameters() if p.ndim > 1]; rest = [p for p in model.parameters() if p.ndim <= 1]
-    opt = torch.optim.AdamW([{"params": decay, "weight_decay": .02}, {"params": rest, "weight_decay": 0}], a.lr, betas=(.9, .98))
+    big = [p for n, p in model.named_parameters() if p.ndim > 1 and p[0].numel() > 16 and "head" not in n and "mid" not in n]; ids = {id(p) for p in big}
+    opts = [Muon(big, a.lr), torch.optim.AdamW([p for p in model.parameters() if id(p) not in ids], a.lr / 10, betas=(.9, .98), weight_decay=.01)] if a.muon else [torch.optim.AdamW(model.parameters(), a.lr, betas=(.9, .98), weight_decay=.02)]
+    peak = [o.param_groups[0]["lr"] for o in opts]
     step, used = 0, 0.0
-    if a.init: sd = torch.load(a.init, weights_only=True)["ema"]; model.load_state_dict(sd); ema.load_state_dict(sd)
+    if a.init: model.start_from(torch.load(a.init, weights_only=True)["ema"]); ema.load_state_dict(model.state_dict())
     if a.resume and (out / "last.pt").exists():
-        c = torch.load(out / "last.pt", weights_only=True); model.load_state_dict(c["model"]); ema.load_state_dict(c["ema"]); opt.load_state_dict(c["opt"]); step, used = c["step"], c["used"]
+        c = torch.load(out / "last.pt", weights_only=True); model.load_state_dict(c["model"]); ema.load_state_dict(c["ema"]); [o.load_state_dict(d) for o, d in zip(opts, c["opt"])]; step, used = c["step"], c["used"]
     top = torch.tensor(1.0 if a.init else .35).share_memory_()
     dl = iter(torch.utils.data.DataLoader(Stream(a.fonts.split(","), a.bs, top, 1, a.vary), batch_size=None, num_workers=1, prefetch_factor=24))
     total, t0, tl, run, seen = a.minutes * 60, time.time(), time.time(), 0.0, 0
     log = open(out / "log.txt", "a"); say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush())
     def save(): 
-        torch.save(dict(model=model.state_dict(), ema=ema.state_dict(), opt=opt.state_dict(), step=step, used=used + time.time() - t0, cfg=model.cfg), out / "tmp.pt"); os.replace(out / "tmp.pt", out / "last.pt")
+        torch.save(dict(model=model.state_dict(), ema=ema.state_dict(), opt=[o.state_dict() for o in opts], step=step, used=used + time.time() - t0, cfg=model.cfg), out / "tmp.pt"); os.replace(out / "tmp.pt", out / "last.pt")
     last_save = time.time()
     while True:
         p = (used + time.time() - t0) / total
         if p >= 1: break
         if not a.init: top.fill_(min(1.0, .35 + .65 * p / a.ramp))
-        lr = a.lr * min(1, (step + 1) / 400) * (.02 + .98 * .5 * (1 + math.cos(math.pi * p)))
-        for g in opt.param_groups: g["lr"] = lr
+        f = min(1, (step + 1) / 400) * (.02 + .98 * .5 * (1 + math.cos(math.pi * p))); lr = a.lr * f
+        for o, k in zip(opts, peak): o.param_groups[0]["lr"] = k * f
         x, nx, y, ny = next(dl); model.train()
         with torch.autocast("cpu", torch.bfloat16): z = model(x.to(memory_format=torch.channels_last), nx * 2, bool(model.look))
         ctc = lambda z: F.ctc_loss(F.log_softmax(z.float(), -1).transpose(0, 1), y, nx, ny, zero_infinity=True)
         loss = .75 * ctc(z[0]) + .25 * ctc(z[1]) if model.look else ctc(z)
-        opt.zero_grad(); loss.backward(); gn = torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+        [o.zero_grad() for o in opts]; loss.backward(); gn = torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
         if not torch.isfinite(gn): say(f"skip {step}"); continue
-        opt.step(); step += 1; run += loss.item(); seen += len(ny)
+        for o in opts: o.step()
+        step += 1; run += loss.item(); seen += len(ny)
         d = min(.999, (step + 1) / (step + 10))
         with torch.no_grad():
             for e, m in zip(ema.state_dict().values(), model.state_dict().values()):

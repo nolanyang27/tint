@@ -39,7 +39,7 @@ onnx.checker.check_model(g); onnx.save(g, OUT / "reader.onnx")
 F = {}
 for k in ("phone", "card", "code", "name", "email", "address", "random", "any"):
     nxt, acc, eq, ec, et = machine(k)
-    F[k] = dict(n=len(nxt), accept=np.nonzero(acc)[0].tolist(), edges=np.stack([eq, ec, et], 1).ravel().tolist(), totalByLength=[str(total(k, n)) for n in range(0, 37)])
+    F[k] = dict(n=len(nxt), accept=np.nonzero(acc)[0].tolist(), edges=np.stack([eq, ec, et], 1).ravel().tolist(), total=float(sum(total(k, n) for n in range(1, 35))))
 (OUT / "formats.json").write_text(json.dumps(F, separators=(",", ":")))
 
 import onnxruntime as ort

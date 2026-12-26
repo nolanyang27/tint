@@ -1,5 +1,8 @@
 // Runs the browser code on the saved check values and prints the gaps as JSON.
-import fs from "node:fs"; import * as c from "../web/core.js";
+import fs from "node:fs";
+// The shipped file keeps its decoder private. For this test only, load a copy that also exports it.
+const src = fs.readFileSync(new URL("../web/reader.js", import.meta.url), "utf8") + "\nexport { prepare, buildMachine as machine, posterior, left, toText };";
+const c = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
 const F = JSON.parse(fs.readFileSync(new URL("../web/formats.json", import.meta.url))), S = JSON.parse(fs.readFileSync(new URL("../web/sample.json", import.meta.url)));
 const gap = (a, b) => { if (a.length !== b.length) return Infinity; let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
 console.log(JSON.stringify(S.map(s => {

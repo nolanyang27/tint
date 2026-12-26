@@ -124,10 +124,10 @@ def sample(text, fam, rng, hide_kind, strength, size=None, weight=None, hard=Tru
         lin = (img / 255) ** 2.2 * 255; img = 255 * (np.clip(hide(lin, hide_kind, strength * size, rng), 0, 255) / 255) ** (1 / 2.2)
     else: img = hide(img, hide_kind, strength * size, rng)
     img = np.clip(np.round(img), 0, 255)
-    if rescale is None and hard and rng.random() < .25: rescale = float(rng.uniform(.6, 1.4))
+    if rescale is None and hard and rng.random() < .2: rescale = float(rng.uniform(.6, 1.4))
     if rescale and rescale != 1:
         img = np.clip(np.round(cv2.resize(img.astype(np.float32), None, fx=rescale, fy=rescale, interpolation=cv2.INTER_AREA if rescale < 1 else cv2.INTER_LINEAR)), 0, 255); size = size * rescale
-    if jpeg is None and hard and rng.random() < .3: jpeg = int(rng.integers(60, 98))
+    if jpeg is None and hard and rng.random() < .2: jpeg = int(rng.integers(60, 98))
     if jpeg:
         ok, buf = cv2.imencode(".jpg", img.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, jpeg]); img = cv2.imdecode(buf, 0).astype(np.float32)
     return prepare(img, size, float(rng.uniform(.9, 1.1)) if hard else 1.0, float(rng.uniform(-1, 1)) if hard else 0.0), img
@@ -136,8 +136,8 @@ HIDE_KINDS = ["gauss", "box3", "box1", "blocks", "blocks_smooth", "none"]
 def random_hide(rng, top=1.0, vary=False):
     if vary:   # version 2: more tools, and most of the effort where reading is hard but possible
         kind = str(rng.choice(["gauss", "box3", "box1", "decay", "blocks", "blocks_smooth", "blocks_sampled", "none", "cover", "shape"], p=[.27, .12, .03, .03, .41, .05, .05, .02, .005, .015])); u = rng.random()
-        if "blocks" in kind: return kind, float(rng.uniform(.1, .62) if u < .85 else rng.uniform(0, .1) if u < .89 else rng.uniform(.62, 1.6))
-        return kind, float(rng.uniform(.06, .36) if u < .82 else rng.uniform(0, .06) if u < .86 else rng.uniform(.36, 1.5) if u < .94 else rng.uniform(.36, .6))
+        if "blocks" in kind: return kind, float(rng.uniform(.16, .42) if u < .6 else rng.uniform(.08, .62) if u < .88 else rng.uniform(0, .1) if u < .91 else rng.uniform(.62, 1.6))
+        return kind, float(rng.uniform(.15, .33) if u < .62 else rng.uniform(.05, .4) if u < .84 else rng.uniform(0, .06) if u < .87 else rng.uniform(.4, 1.5) if u < .94 else rng.uniform(.4, .6))
     kind = str(rng.choice(HIDE_KINDS, p=[.3, .15, .05, .4, .07, .03]))
     lim = .75 if "blocks" in kind else .36
     return kind, float(rng.uniform(0, lim * top))
