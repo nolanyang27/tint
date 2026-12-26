@@ -3,6 +3,24 @@
 // People draw boxes tight or loose, so the size comes from the ink itself and not from the box.
 const RATIOS = [0.8, 0.92, 1.06, 1.22, 1.4, 1.6, 1.84];   // height of the ink, glow included, over font size
 const CAP_MIDDLE = 0.36;   // capitals and digits are centered this far above the baseline
+const SHARP = 2.5;         // a step this many times steeper than the blurred text's own belongs to something else
+
+// Around the middle of the box: the steepest step the hidden text itself makes. Pixelated text is flat between its blocks, so take the steepest
+// step within about a block of each column, and then the middle one of those.
+function sharpLimit(steep, l, t, r, b, range) {
+  const near = Math.max(3, Math.round((b - t) / 1.5)), cols = [], most = [];
+  for (let x = l + 1; x < r; x++) { let s = 0; for (let y = t + 1; y < b; y++) s = Math.max(s, steep(x, y)); cols.push(s); }
+  for (let i = 0; i < cols.length; i++) most.push(Math.max(...cols.slice(Math.max(0, i - near), i + near + 1)));
+  most.sort((p, q) => p - q);
+  return Math.max(SHARP * most[most.length >> 1], 0.12 * range, 8);
+}
+
+// The longest stretch from a to z that holds nothing sharp, or all of it if that leaves too little.
+function longest(a, z, sharp) {
+  let best = [a, a], from = a;
+  for (let v = a; v <= z; v++) if (v === z || sharp(v)) { if (v - from > best[1] - best[0]) best = [from, v]; from = v + 1; }
+  return best[1] - best[0] >= 0.3 * (z - a) ? best : [a, z];
+}
 
 // gray is the picture around the box, w by h. box says where the drawn box sits inside it.
 export function lineCrops(gray, w, h, box) {
@@ -13,12 +31,21 @@ export function lineCrops(gray, w, h, box) {
   for (let y = t; y < b; y++) for (let x = l; x < r; x++) { const v = at(x, y); if (v < lo) lo = v; if (v > hi) hi = v; }
   if (hi - lo < 2) return [];
   const flat = Math.max(1.5, 0.03 * (hi - lo));
+  // A label right beside the blur, a line of a table or the next line of text is still sharp. Keep all of those out.
+  const steep = (x, y) => Math.max(x ? Math.abs(at(x, y) - at(x - 1, y)) : 0, y ? Math.abs(at(x, y) - at(x, y - 1)) : 0);
+  const fourth = (b - t) >> 2, limit = sharpLimit(steep, l, t + fourth, r, b - fourth, hi - lo);
+  const sharpCol = (x, a = t, z = b) => { for (let y = a; y < z; y++) if (steep(x, y) > limit) return true; return false; };
+  const sharpRow = y => { for (let x = l; x < r; x++) if (steep(x, y) > limit) return true; return false; };
+  [l, r] = longest(l, r, x => sharpCol(x, t + fourth, b - fourth));
+  [t, b] = longest(t, b, sharpRow);
+  [l, r] = longest(l, r, x => sharpCol(x));
   const busy = (n, get) => { let a = 255, z = 0; for (let i = 0; i < n; i++) { const v = get(i); if (v < a) a = v; if (v > z) z = v; } return z - a > flat; };
   // A tight box cuts through the glow. Step outward to the first clean row or column, or stay put if there is none.
-  const out = (from, step, end, line) => { for (let v = from; v !== end; v += step) if (!line(v)) return v; return from; };
+  // It also stops short of anything sharp, even though some of the glow is lost there.
+  const out = (from, step, end, line, sharp) => { for (let v = from; v !== end; v += step) { if (sharp(v)) return v === from ? v : v - step; if (!line(v)) return v; } return from; };
   for (let turn = 0; turn < 2; turn++) {
     const row = y => busy(r - l, i => at(l + i, y)), col = x => busy(b - t, i => at(x, t + i));
-    t = out(t, -1, -1, row); b = out(b - 1, 1, h, row) + 1; l = out(l, -1, -1, col); r = out(r - 1, 1, w, col) + 1;
+    t = out(t, -1, -1, row, sharpRow); b = out(b - 1, 1, h, row, sharpRow) + 1; l = out(l, -1, -1, col, sharpCol); r = out(r - 1, 1, w, col, sharpCol) + 1;
   }
   const edge = [];
   for (let x = l; x < r; x++) edge.push(at(x, t), at(x, b - 1));
