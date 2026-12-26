@@ -35,7 +35,7 @@ flowchart LR
   F --> H[Leak meter: how many guesses it needs]
 ```
 
-- **Network.** Convolutional layers with a CTC output, trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
+- **Network.** Convolutional layers, then four attention layers, with a CTC output, trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
 - **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
 - **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. See [`src/js/cover.js`](src/js/cover.js).
 - **Browser.** ONNX Runtime Web in a worker. Tests check that it matches the Python version.

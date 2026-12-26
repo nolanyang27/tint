@@ -104,7 +104,7 @@ test("the main path works from the keyboard", async () => {
   await page.focus("#secret"); await page.keyboard.press("Enter");
   await until(page, "#try-verdict", "same cover");
   await page.goto(`${SITE}/#picture`); await idle(page); await page.focus("#pic-canvas");
-  await page.keyboard.press("Shift+ArrowRight"); await idle(page); assert.match(await text(page, "#pic-stamp"), /guess|Not pinned/);
+  await page.keyboard.press("Shift+ArrowRight"); await page.waitForFunction(() => /guess|Not pinned/.test(document.querySelector("#pic-stamp").innerText));
 });
 
 test("odd input gets a clear message", async () => {
