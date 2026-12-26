@@ -92,7 +92,7 @@ class Reader(nn.Module):
             if own[k].shape == v.shape: own[k].copy_(v)
             elif k == "stem.0.0.weight": own[k].zero_(); own[k][:, :v.shape[1]] = v
             else: raise ValueError(k)
-        if self.look: self.mid.load_state_dict(self.head.state_dict())
+        if self.look and "mid.weight" not in old: self.mid.load_state_dict(self.head.state_dict())
     def shape(self, y):
         y = y.squeeze(2)                               # N, 2*V, T
         n, v, t = y.shape

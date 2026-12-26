@@ -1,0 +1,12 @@
+phone numbers, n=96 per row, digits free, whole number exactly right
+gauss  0.29 at 28 px | exact font known 100% (digits 100%) | same after JPEG 90: 100% (digits 100%)
+phone numbers, n=96 per row, digits free, whole number exactly right
+blocks 0.39 at 28 px | exact font known 99% (digits 100%)
+phone numbers, n=96 per row, digits free, whole number exactly right
+gauss  0.54 at 14 px | exact font known 85% (digits 94%) | same after JPEG 90: 57% (digits 75%)
+phone numbers, n=96 per row, digits free, whole number exactly right
+blocks 0.57 at 14 px | exact font known 84% (digits 94%)
+phone numbers, n=12 per row, digits free, whole number exactly right
+gauss  0.29 at 28 px | exact font known 100% (digits 100%) | same after JPEG 90: 100% (digits 100%) | nearest of 15 other fonts, n=12: 0% (digits 32%)
+phone numbers, n=12 per row, digits free, whole number exactly right
+blocks 0.39 at 28 px | exact font known 100% (digits 100%) | nearest of 15 other fonts, n=12: 0% (digits 39%)

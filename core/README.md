@@ -30,7 +30,7 @@ Reading hidden text is useful to anyone who finds a badly blurred screenshot, so
 pip install -r requirements.txt
 python tools/fetch_fonts.py          # downloads the open-license typefaces
 python -m blurcore.train --name v1 --fonts train15 --minutes 45
-python -m blurcore.train --name v2 --fonts train15,trainmore --vary --muon --lr 1e-2 --bs 96 --threads 4 --minutes 407 \
+python -m blurcore.train --name v2 --fonts train15,trainmore --vary --muon --lr 1.2e-2 --bs 192 --minutes 404 \
     --init runs/v1/last.pt --cfg '{"na":4,"undo":[2,3,4,5]}'
 python -m blurcore.evaluate --run v2
 python -m blurcore.meter_test --run v2
@@ -38,4 +38,4 @@ python tools/export_web.py --run v2
 python -m pytest tests
 ```
 
-`web/version.json` says which version the shipped network is. Training ran on a 4-core CPU. Dev names, dev typefaces and the final test typefaces never appear in training.
+`web/version.json` says which version the shipped network is. Every number, with the raw test outputs, is in [`results/`](results/README.md). Training ran on a 4-core CPU, no graphics card. The version 2 run was stopped in its first minutes and continued with `--resume`. Dev names, dev typefaces and the final test typefaces never appear in training.

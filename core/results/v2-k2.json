@@ -1,0 +1,106 @@
+[
+ {
+  "hide": "none",
+  "strength": 0,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9928571428571429,
+  "tesseract": 0.9714285714285714
+ },
+ {
+  "hide": "gauss",
+  "strength": 0.05,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9928571428571429,
+  "tesseract": 0.9571428571428572
+ },
+ {
+  "hide": "gauss",
+  "strength": 0.1,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9857142857142858,
+  "tesseract": 0.6
+ },
+ {
+  "hide": "gauss",
+  "strength": 0.15,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9428571428571428,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "gauss",
+  "strength": 0.2,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9428571428571428,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "blocks",
+  "strength": 0.1,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9785714285714285,
+  "tesseract": 0.5857142857142857
+ },
+ {
+  "hide": "blocks",
+  "strength": 0.15,
+  "size": 32,
+  "n": 140,
+  "ours": 0.9285714285714286,
+  "tesseract": 0.02142857142857143
+ },
+ {
+  "hide": "blocks",
+  "strength": 0.2,
+  "size": 32,
+  "n": 140,
+  "ours": 0.85,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "blocks",
+  "strength": 0.25,
+  "size": 32,
+  "n": 140,
+  "ours": 0.5214285714285715,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "gauss",
+  "strength": 0.29,
+  "size": 28,
+  "n": 140,
+  "ours": 0.65,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "gauss",
+  "strength": 0.54,
+  "size": 14,
+  "n": 140,
+  "ours": 0.0,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "blocks",
+  "strength": 0.39,
+  "size": 28,
+  "n": 140,
+  "ours": 0.02857142857142857,
+  "tesseract": 0.0
+ },
+ {
+  "hide": "blocks",
+  "strength": 0.57,
+  "size": 14,
+  "n": 140,
+  "ours": 0.0,
+  "tesseract": 0.0
+ }
+]

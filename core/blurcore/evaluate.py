@@ -1,7 +1,7 @@
 """Score a trained network on made-up secrets it draws itself. Never opens a picture file.
 
     python -m blurcore.evaluate --run v1 --split dev --n 300
-The final set (split "test") is locked: it needs --open-final-set and should be run once.
+The final sets (splits "test" and "sealed") are locked: they need --open-final-set and should be run once.
 """
 import argparse, json, math, pathlib, multiprocessing as mp
 import numpy as np, torch
@@ -77,7 +77,7 @@ def opening(model, split, n, pool):
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--opening", action="store_true"); a.add_argument("--shipped", action="store_true"); a.add_argument("--matched", action="store_true"); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
     a.add_argument("--hard", action="store_true"); a.add_argument("--jpeg", type=int); a.add_argument("--open-final-set", action="store_true"); a = a.parse_args()
-    if a.split == "test" and not a.open_final_set: raise SystemExit("The final set is locked.")
+    if a.split in ("test", "sealed") and not a.open_final_set: raise SystemExit("The final sets are locked.")
     torch.set_num_threads(a.threads); model = load_shipped() if a.shipped else load(a.run); rows = []
     with mp.get_context("fork").Pool(a.threads) as pool:
         if a.matched: return matched(model, a.split, a.n, pool)

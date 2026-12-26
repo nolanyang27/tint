@@ -38,9 +38,14 @@ for x in R[last]:
     row = [next(y for y in R[r] if (y["hide"], y["strength"]) == (x["hide"], x["strength"])) for r in a.runs]
     T.append(f"| {NAME[x['hide']]} | {x['strength']}{'*' if x['size'] else ''} | " + " | ".join(f"{y['exact']:.0%} [{y['lo']:.0%}-{y['hi']:.0%}]" for y in row) + f" | {'/'.join(dict.fromkeys(str(y['n']) for y in row))} | {x['kind']['phone']:.0%} |")
 T += ["", "![Accuracy by strength](accuracy.png)", "", "## Leak meter", "", f"When the meter names a group, the true secret was in it **{m['inside']:.1%}** of the time [{m['lo']:.1%}-{m['hi']:.1%}], against the 90% it claims ({m['n']:,} pictures, corrected on two typefaces and checked on two others, both ways).", "", "| Count shown | Secret in the group | Pictures |", "|---|---|---|"]
-T += [f"| {b['lo']:,.0f} to {'the total' if b['hi'] == float('inf') else format(b['hi'], ',.0f')} | {b['inside']:.1%} | {b['n']} |" for b in m["by_left"]]
+T += [f"| {'Exactly 1' if b['hi'] == 1.5 else format(max(2, b['lo']), ',.0f') + ' to ' + ('the total' if b['hi'] == float('inf') else format(b['hi'], ',.0f'))} | {b['inside']:.1%} | {b['n']} |" for b in m["by_left"]]
 T += ["", "![Claimed against actual](meter.png)"]
 k2 = ROOT / "runs" / last / "k2.json"
 if k2.exists():
     T += ["", "## Against Tesseract, on the same pictures", "", f"| Hiding | Strength | Version {last[1]} | Tesseract, best of 4 tries | Pictures |", "|---|---|---|---|---|"] + [f"| {NAME.get(x['hide'], 'None')} | {x['strength']} | {x['ours']:.0%} | {x['tesseract']:.0%} | {x['n']} |" for x in json.loads(k2.read_text())]
+jp = ROOT / "runs" / last / "eval-dev-jpeg90.json"
+if jp.exists():
+    T += ["", "## After saving as JPEG, quality 90", "", "| Hiding | Strength | Exactly right | Pictures |", "|---|---|---|---|"] + [f"| {NAME[x['hide']]} | {x['strength']}{'*' if x['size'] else ''} | {x['exact']:.0%} [{x['lo']:.0%}-{x['hi']:.0%}] | {x['n']} |" for x in json.loads(jp.read_text())]
+T += ["", "## Other files", "", "- `known-font-search.txt`: how many phone numbers a search gets right when it is told the exact typeface, size and position. It shows the information is still there at every starred strength, so a picture the network can't read is not safe.",
+      f"- `{last}-garske-noack-remake.txt`: our remake of the test in Garske and Noack 2022 (22 px text, block averages, short random strings). They trained and tested on Arial. The typefaces here were never seen.", f"- `{last}-fine-steps.txt`: finer steps at 32 px, 400 secrets each."]
 (OUT / "README.md").write_text("\n".join(T) + "\n"); print("\n".join(T))
