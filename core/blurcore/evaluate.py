@@ -24,7 +24,7 @@ def load_shipped():
     return lambda x, width: torch.from_numpy(np.concatenate([np.pad(z := s.run(None, {"strip": x[i:i + 1, :, :, :int(w)].numpy()})[0], ((0, 0), (0, 2 * ((x.shape[3] + 3) // 4) - z.shape[1]), (0, 0))) for i, w in enumerate(width)]))
 
 def pictures(split, hide_kind, strength, n, seed=11, kinds=KINDS7, hard=False, fams=None, jpeg=None, size=None):
-    fams = fams or families(split); rng = np.random.default_rng([seed, int(strength * 1000), len(hide_kind)]); m = MadeUp(split, f"{seed}{hide_kind}{strength}")
+    fams = fams or families(split); rng = np.random.default_rng([seed, int(strength * 1000), len(hide_kind)]); m = MadeUp("test" if split == "sealed" else split, f"{seed}{hide_kind}{strength}")
     out = []
     for i in range(n):
         k = kinds[i % len(kinds)]; _, s = m.draw(k); f = fams[(i // len(kinds)) % len(fams)]

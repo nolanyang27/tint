@@ -21,6 +21,7 @@ Reading hidden text is useful to anyone who finds a badly blurred screenshot, so
 | `blurcore/formats.py`, `decode.py` | Format rules, exact decoding and the leak meter |
 | `blurcore/evaluate.py` | Accuracy on typefaces and names never used in training |
 | `blurcore/rivals.py`, `ceiling.py`, `meter_test.py`, `fix_test.py` | Tesseract on the same pictures; how readable each strength is at best; whether the meter is honest; whether the cover holds |
+| `blurcore/final_test.py` | The one-time final test. Its rules were written down before the typefaces were opened |
 | `web/reader.js` | The browser version, checked against Python by `tests/test_parity.py` |
 | `fonts/FONTS.md` | Every typeface, its license and its split |
 
