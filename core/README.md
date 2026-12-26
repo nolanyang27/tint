@@ -39,4 +39,4 @@ python tools/export_web.py --run v2
 python -m pytest tests
 ```
 
-`web/version.json` says which version the shipped network is. Every number, with the raw test outputs, is in [`results/`](results/README.md). Training ran on a 4-core CPU, no graphics card. The version 2 run was stopped in its first minutes and continued with `--resume`. Dev names, dev typefaces and the final test typefaces never appear in training.
+`web/version.json` says which version the shipped network is. The numbers and their raw test outputs are in [`results/`](results/README.md). Training ran on a 4-core CPU, no graphics card. The version 2 run was stopped in its first minutes and continued with `--resume`. Dev names, dev typefaces and the final test typefaces never appear in training.

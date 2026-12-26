@@ -10,7 +10,7 @@ NAME = {"gauss": "Blur", "blocks": "Blocks"}
 a = argparse.ArgumentParser(); a.add_argument("--runs", nargs="+", default=["v1", "v2"]); a = a.parse_args(); OUT.mkdir(exist_ok=True)
 R = {}
 for r in a.runs:
-    for f in sorted((ROOT / "runs" / r).glob("*.json")): shutil.copy(f, OUT / f"{r}-{f.name}")
+    for f in sorted(q for q in (ROOT / "runs" / r).iterdir() if q.suffix == ".json" or q.name == "browser-speed.txt"): shutil.copy(f, OUT / f"{r}-{f.name}")
     R[r] = json.loads((ROOT / "runs" / r / "eval-dev.json").read_text())
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK, "axes.edgecolor": GRID, "axes.labelcolor": SOFT, "xtick.color": SOFT, "ytick.color": SOFT, "figure.facecolor": PAPER, "axes.facecolor": PAPER, "svg.fonttype": "none"})
 def frame(ax):
@@ -32,7 +32,7 @@ fig, ax = plt.subplots(figsize=(4.8, 4.6)); frame(ax); ax.grid(axis="x", color=G
 ax.plot([90], [100 * m["inside"]], color=ORANGE, marker="o", ms=9, mec=PAPER, mew=1.5); ax.annotate("as shipped", (90, 100 * m["inside"]), xytext=(-8, 6), textcoords="offset points", ha="right", color=INK, fontsize=9)
 ax.annotate("perfectly honest", (60, 56.5), rotation=42, color=SOFT, fontsize=9); ax.set_xlabel("What the meter claims, before correction"); ax.set_ylabel("How often the secret was in the group"); [q.set_major_formatter(lambda v, _: f"{v:.0f}%") for q in (ax.xaxis, ax.yaxis)]
 ax.set_title(f"Is the leak meter honest? ({m['n']:,} pictures)", loc="left", fontsize=11); fig.tight_layout(); fig.savefig(OUT / "meter.png", dpi=200); fig.savefig(OUT / "meter.svg")
-T = ["# Results", "", "Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) and names never used in training. A result counts only if the whole secret is exactly right. Phones, cards, codes, names, emails, addresses and random strings in equal parts. Brackets are 95% ranges. Strength is a share of the font size. A star marks the median default of real tools.", "",
+T = ["# Results", "", "Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) and names never used in training. A result counts only if the whole secret is exactly right. Phones, cards, codes, names, emails, addresses and random strings in equal parts. Brackets are 95% ranges. Capitals, spaces and punctuation count. Strength is a share of the font size. A star marks the median default of real tools: 28 px text for blur 0.29 and blocks 0.39 (sharp screens), 14 px for blur 0.54 and blocks 0.57 (normal screens). Every other row uses random sizes from 12 to 56 px.", "",
      "| Hiding | Strength | " + " | ".join(f"Version {r[1]}" for r in a.runs) + f" | Pictures each | Phones only, version {last[1]} |", "|" + "---|" * (4 + len(a.runs))]
 for x in R[last]:
     row = [next(y for y in R[r] if (y["hide"], y["strength"]) == (x["hide"], x["strength"])) for r in a.runs]
@@ -46,6 +46,8 @@ if k2.exists():
 jp = ROOT / "runs" / last / "eval-dev-jpeg90.json"
 if jp.exists():
     T += ["", "## After saving as JPEG, quality 90", "", "| Hiding | Strength | Exactly right | Pictures |", "|---|---|---|---|"] + [f"| {NAME[x['hide']]} | {x['strength']}{'*' if x['size'] else ''} | {x['exact']:.0%} [{x['lo']:.0%}-{x['hi']:.0%}] | {x['n']} |" for x in json.loads(jp.read_text())]
-T += ["", "## Other files", "", "- `known-font-search.txt`: how many phone numbers a search gets right when it is told the exact typeface, size and position. It shows the information is still there at every starred strength, so a picture the network can't read is not safe.",
-      f"- `{last}-garske-noack-remake.txt`: our remake of the test in Garske and Noack 2022 (22 px text, block averages, short random strings). They trained and tested on Arial. The typefaces here were never seen.", f"- `{last}-fine-steps.txt`: finer steps at 32 px, 400 secrets each."]
+T += ["", "## By eye, on 24 pictures", "", "One person and the network read the same 24 pictures. This test ignores capitals, spaces and punctuation, so it is more forgiving than the main table. One person is not a study.", "", "Scores by strength: `v2-by-eye.json`.",
+      "", "## The cover", "", "The cover takes no text as input, so its picture can't depend on the secret. `v2-k5.json` checks the code does that (2,100 secrets, 1 picture). Its 1.2% for guessing a surname is arithmetic: equal boxes leave only a blind guess. The 82% for a tight box is a real measurement of text widths.",
+      "", "## Other files", "", f"- `{last}-browser-speed.txt`: time per reading in Chromium, one thread, on the server CPU used for training. No laptop was measured here.", "- `known-font-search.txt`: how many phone numbers a search gets right when it is told the exact typeface, size and position. It shows the information is still there at every starred strength, so a picture the network can't read is not safe.",
+      f"- `{last}-garske-noack-remake.txt`: our remake of the test in Garske and Noack 2022 (22 px text, block averages, short random strings). Their tests use Arial, and they don't say whether the test words were new. Here the typefaces and the words were never seen. It is a remake, not their pictures.", f"- `{last}-fine-steps.txt`: finer steps at 32 px, 400 secrets each."]
 (OUT / "README.md").write_text("\n".join(T) + "\n"); print("\n".join(T))

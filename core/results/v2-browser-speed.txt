@@ -1,0 +1,25 @@
+load ms 727
+(415) 555-0137             gauss   0.1 "(415) 555-0137"               left 1.0 | median ms 79 net 77 decode 2 | max 113
+(415) 555-0137             gauss   0.2 "(415) 555-0137"               left 1.0 | median ms 40 net 50 decode 2 | max 53
+(415) 555-0137             blocks  0.25 "(415) 555-0137"               left 4.0 | median ms 47 net 44 decode 4 | max 57
+(415) 555-0137             blocks  0.4 "393.925.2157"                 left 3.6e+6 | median ms 77 net 53 decode 24 | max 91
+Mira Oakfield              gauss   0.1 "Mira Oakfield"                left 1.0 | median ms 51 net 49 decode 4 | max 53
+Mira Oakfield              gauss   0.2 "Mira Oakfield"                left 2.1 | median ms 57 net 53 decode 4 | max 61
+Mira Oakfield              blocks  0.25 "Mina Dakfield"                left 16.2 | median ms 53 net 45 decode 3 | max 66
+Mira Oakfield              blocks  0.4 "Mica Cadfield"                left 9.7e+7 | median ms 60 net 53 decode 10 | max 71
+4000 1234 5678 9017        gauss   0.1 "4000 1234 5678 9017"          left 1.0 | median ms 65 net 72 decode 4 | max 75
+4000 1234 5678 9017        gauss   0.2 "4000 1234 5678 9017"          left 1.0 | median ms 79 net 76 decode 4 | max 87
+4000 1234 5678 9017        blocks  0.25 "4000 1234 5678 9017"          left 1.0 | median ms 67 net 63 decode 4 | max 78
+4000 1234 5678 9017        blocks  0.4 "4800 1254 5879 9017"          left 7.6e+7 | median ms 88 net 79 decode 25 | max 103
+mira.oakfield@example.com  gauss   0.1 "mira.oakfield@example.com"    left 1.0 | median ms 100 net 94 decode 9 | max 107
+mira.oakfield@example.com  gauss   0.2 "mira.oakfield@example.com"    left 1.0 | median ms 108 net 99 decode 9 | max 111
+mira.oakfield@example.com  blocks  0.25 "mira.sakield@example.com"     left 104.4 | median ms 121 net 104 decode 12 | max 123
+mira.oakfield@example.com  blocks  0.4 "tire.subf218@esampln.com"     left 2.3e+17 | median ms 121 net 107 decode 32 | max 139
+K7PQ-93XM                  gauss   0.1 "K7PQ-93XM"                    left 1.0 | median ms 35 net 30 decode 3 | max 42
+K7PQ-93XM                  gauss   0.2 "K7PQ-93XM"                    left 1.0 | median ms 50 net 53 decode 3 | max 56
+K7PQ-93XM                  blocks  0.25 "K7PQ-93XM"                    left 1.0 | median ms 53 net 49 decode 3 | max 56
+K7PQ-93XM                  blocks  0.4 "67PQ-FGWU"                    left 63802.8 | median ms 50 net 42 decode 8 | max 57
+1420 Maple Street, Apt 4   gauss   0.1 "1420 Maple Street, Apt 4"     left 1.0 | median ms 87 net 79 decode 8 | max 101
+1420 Maple Street, Apt 4   gauss   0.2 "1420 Maple Street, Apt 4"     left 1.0 | median ms 96 net 90 decode 6 | max 98
+1420 Maple Street, Apt 4   blocks  0.25 "1420 Maple Street, Apt 4"     left 2.1 | median ms 94 net 85 decode 8 | max 97
+1420 Maple Street, Apt 4   blocks  0.4 "1420 Magle Street, Apt 4"     left 50893.4 | median ms 94 net 75 decode 17 | max 102

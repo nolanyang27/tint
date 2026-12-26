@@ -3,7 +3,8 @@
 1. Cover many secrets and count how many different pictures come out. One means nothing is left.
 2. Run the network on the covered pictures and count exact reads.
 3. Length: an attacker who knows the font measures the box. Compare a tight box, a box rounded up
-   to 16 px, and ours, on guessing the length and on picking the surname from a list.
+   to 16 px, and ours, on guessing the length and on picking the surname from a list. Ours is the
+   same width for every secret, so its row is arithmetic: what is left when the box says nothing.
 """
 import argparse, hashlib, json, multiprocessing as mp
 from collections import Counter

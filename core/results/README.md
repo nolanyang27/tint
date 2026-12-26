@@ -1,6 +1,6 @@
 # Results
 
-Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) and names never used in training. A result counts only if the whole secret is exactly right. Phones, cards, codes, names, emails, addresses and random strings in equal parts. Brackets are 95% ranges. Strength is a share of the font size. A star marks the median default of real tools.
+Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) and names never used in training. A result counts only if the whole secret is exactly right. Phones, cards, codes, names, emails, addresses and random strings in equal parts. Brackets are 95% ranges. Capitals, spaces and punctuation count. Strength is a share of the font size. A star marks the median default of real tools: 28 px text for blur 0.29 and blocks 0.39 (sharp screens), 14 px for blur 0.54 and blocks 0.57 (normal screens). Every other row uses random sizes from 12 to 56 px.
 
 | Hiding | Strength | Version 1 | Version 2 | Pictures each | Phones only, version 2 |
 |---|---|---|---|---|---|
@@ -79,8 +79,19 @@ This holds up to a strength of about 0.6. Past that the claim breaks: in a separ
 | Blocks | 0.39* | 2% [1%-4%] | 560 |
 | Blocks | 0.57* | 0% [0%-1%] | 560 |
 
+## By eye, on 24 pictures
+
+One person and the network read the same 24 pictures. This test ignores capitals, spaces and punctuation, so it is more forgiving than the main table. One person is not a study.
+
+Scores by strength: `v2-by-eye.json`.
+
+## The cover
+
+The cover takes no text as input, so its picture can't depend on the secret. `v2-k5.json` checks the code does that (2,100 secrets, 1 picture). Its 1.2% for guessing a surname is arithmetic: equal boxes leave only a blind guess. The 82% for a tight box is a real measurement of text widths.
+
 ## Other files
 
+- `v2-browser-speed.txt`: time per reading in Chromium, one thread, on the server CPU used for training. No laptop was measured here.
 - `known-font-search.txt`: how many phone numbers a search gets right when it is told the exact typeface, size and position. It shows the information is still there at every starred strength, so a picture the network can't read is not safe.
-- `v2-garske-noack-remake.txt`: our remake of the test in Garske and Noack 2022 (22 px text, block averages, short random strings). They trained and tested on Arial. The typefaces here were never seen.
+- `v2-garske-noack-remake.txt`: our remake of the test in Garske and Noack 2022 (22 px text, block averages, short random strings). Their tests use Arial, and they don't say whether the test words were new. Here the typefaces and the words were never seen. It is a remake, not their pictures.
 - `v2-fine-steps.txt`: finer steps at 32 px, 400 secrets each.

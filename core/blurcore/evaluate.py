@@ -61,7 +61,7 @@ def decode_all(items, pool, temp=1.0, n=300):
 
 def matched(model, split, n, pool):
     """Garske and Noack 2022, table 1, as closely as we can: 22 px text, block average, short passwords.
-    They trained and tested on Arial. Here the fonts were never seen, which is harder."""
+    Their tests use Arial, and they don't say if the test words were new. Here fonts and words were never seen."""
     theirs = {4: 65.63, 6: 78.90, 8: 97.66}
     for b in (4, 6, 8):
         it = decode_all(scores(model, pictures(split, "blocks", b / 22, n, seed=31, kinds=["password"], size=22)), pool); ok = [t["best"] == t["text"] for t in it]; lo, hi = wilson(sum(ok), n)
