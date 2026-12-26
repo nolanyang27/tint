@@ -98,7 +98,71 @@
     "heightEm": 3,
     "widthEm": 24
   },
-  "results": { "note": "", "rows": [] },
+  "results": {
+    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on, though we did use them to check progress. The serif one is much harder: 31% at blur 29%. Saving the picture as a JPEG lowers that row from 66% to 52%. Where our AI reads 0%, the picture still holds clues, so it isn't safe.",
+    "rows": [
+      {
+        "test": "Blur",
+        "strength": 0.15,
+        "where": "a light blur",
+        "right": 96,
+        "low": 95,
+        "high": 97,
+        "before": 89,
+        "n": "1,400"
+      },
+      {
+        "test": "Blur",
+        "strength": 0.29,
+        "where": "a typical tool on a sharp screen",
+        "right": 66,
+        "low": 64,
+        "high": 68,
+        "before": 24,
+        "n": "1,400"
+      },
+      {
+        "test": "Blur",
+        "strength": 0.54,
+        "where": "a typical tool on an ordinary screen",
+        "right": 0,
+        "low": 0,
+        "high": 0,
+        "before": 0,
+        "n": "1,400"
+      },
+      {
+        "test": "Pixelate",
+        "strength": 0.15,
+        "where": "small blocks",
+        "right": 95,
+        "low": 94,
+        "high": 96,
+        "before": 86,
+        "n": "1,400"
+      },
+      {
+        "test": "Pixelate",
+        "strength": 0.39,
+        "where": "a typical tool on a sharp screen",
+        "right": 3,
+        "low": 2,
+        "high": 4,
+        "before": 0,
+        "n": "1,400"
+      },
+      {
+        "test": "Pixelate",
+        "strength": 0.57,
+        "where": "a typical tool on an ordinary screen",
+        "right": 0,
+        "low": 0,
+        "high": 0,
+        "before": 0,
+        "n": "1,400"
+      }
+    ]
+  },
   "trustCountsUpTo": 1000,
   "leastFit": -0.1
 }
