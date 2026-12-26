@@ -5,7 +5,6 @@ import { startPicture } from "./picture.js";
 import { startHow } from "./how.js";
 
 const config = await (await fetch("config.json")).json();
-document.title = config.name;
 document.querySelector("[data-name]").textContent = config.name;
 
 const recorded = fetch("thousand.json").then(r => r.ok ? r.json() : null).catch(() => null);
