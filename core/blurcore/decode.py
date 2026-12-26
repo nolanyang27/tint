@@ -130,15 +130,27 @@ def _first(kind):
         f[et[j], ec[j], 1] = j + 1
     return f
 
+@nb.njit(cache=True)
+def uniforms(seed, rows, cols):
+    """mulberry32, so the browser code can draw the very same numbers."""
+    M = 0xFFFFFFFF; a = seed & M; out = np.zeros((rows, cols))
+    for i in range(rows):
+        for j in range(cols):
+            a = (a + 0x6D2B79F5) & M
+            t = ((a ^ (a >> 15)) * (1 | a)) & M
+            t = ((t + (((t ^ (t >> 7)) * (61 | t)) & M)) & M) ^ t
+            out[i, j] = ((t ^ (t >> 14)) & M) / 4294967296.0
+    return out
+
 def softmax(z, temp=1.0):
     z = np.asarray(z, np.float64) / temp; z -= z.max(-1, keepdims=True); e = np.exp(z); return e / e.sum(-1, keepdims=True)
 
-def read(scores, kind="any", temp=1.0, n=400, seed=0):
+def read(scores, kind="any", temp=1.0, n=400, seed=1):
     """scores: steps x (1 + V) raw network output. Returns dict with the draws, best first."""
     P = softmax(scores, temp); nxt, acc, eq, ec, et = machine(kind)
     N, B, L = forward(P, len(nxt), eq, ec, et)
     if not np.isfinite(L): return None
-    U = np.random.default_rng(seed).random((n, len(P) + 1))
+    U = uniforms(seed, n, len(P) + 1)
     out, ln, tot = draw(N, B, acc, eq, ec, et, _first(kind), n, U)
     if tot <= 0: return None
     Z = L + np.log(tot); seen, inv, cnt = np.unique(out, axis=0, return_inverse=True, return_counts=True); lens = (seen >= 0).sum(1)
