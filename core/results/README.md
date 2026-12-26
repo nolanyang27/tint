@@ -36,6 +36,8 @@ When the meter names a group, the true secret was in it **93.1%** of the time [9
 | 10,000 to 100,000,000 | 89.1% | 220 |
 | 100,000,000 to the total | 88.9% | 760 |
 
+This holds up to a strength of about 0.6. Past that the claim breaks: in a separate check inside the app, the secret was in the group only 86% of the time at blur 1.5, 63% at blur 2.14 and 58% at blocks 2.14. The site shows no count there.
+
 ![Claimed against actual](meter.png)
 
 ## Against Tesseract, on the same pictures

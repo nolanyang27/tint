@@ -8,6 +8,9 @@ Fixed before opening, Saturday morning:
   - Main result: whole secrets exactly right at the four typical strengths, 700 pictures per set and strength, both sets together.
   - Narrow claim to confirm or drop: sans-serif typefaces at blur 0.29.
   - The leak meter, with the shipped calibration left as it is, must hold the true secret 90% of the time.
+  - Known contact with these typefaces before today: the site showed the "test" four, a rough version 1 was once scored
+    on 1,000 phone numbers in them, and one wording check used Liberation Sans, a near twin of Arimo. No weights or
+    calibration came from either. The "sealed" four were never touched, so they are also reported on their own.
   - Whatever comes out is reported. Nothing is changed afterwards.
 """
 import argparse, json, multiprocessing as mp
