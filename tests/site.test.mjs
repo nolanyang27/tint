@@ -205,7 +205,7 @@ test("text lined up on the right gets one cover for every length, and a box over
   };
   const covers = []; for (const [name, x] of [["Al Yu", 320], ["Peggy Joyce", 230], ["Bartholomew Fitz", 160]]) covers.push(await mark("box", name, x, 290, 410 - x, 46));
   assert.equal(new Set(covers.map(String)).size, 1, JSON.stringify(covers)); assert.deepEqual(covers[0].slice(0, 2), [0, 900]);
-  const [, , top, bottom] = await mark("line", "Peggy Joyce", 412, 288, 240, 52);
+  const [, , top, bottom] = await mark("line", "", 412, 288, 240, 52);
   assert.ok(bottom - top <= 76, `the cover is ${bottom - top} pixels tall`);
 });
 
