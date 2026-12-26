@@ -1,0 +1,142 @@
+import { ask, latest } from "./engine.js";
+import { guessKind, supported, makeUp } from "./kinds.js";
+import { drawStamp } from "./stamp.js";
+const $ = id => document.getElementById(id);
+
+export function startTry(config, ready) {
+  const s = { ...config.start, covered: false, gridX: 0, gridY: 0, shownKind: config.start.kind };
+  const win = $("try-window"), canvas = $("try-canvas"), reading = $("try-reading"), verdict = $("try-verdict"), form = $("try-form");
+  const secret = $("secret"), slider = $("strength"), font = $("font"), button = $("cover-it");
+  let last = null, alive = false;
+
+  secret.value = s.text; secret.maxLength = config.maxLength;
+  for (const f of config.fonts) font.append(new Option(f.label, f.family, f.family === s.font, f.family === s.font));
+  $("font-hint").textContent = config.fontsNote;
+  form.elements.hide.value = s.hide;
+  drawStamp($("try-stamp"), {}, "Counting what's possible");
+
+  function setSlider() {
+    const r = config.slider[s.hide];
+    Object.assign(slider, { min: r.min, max: r.max, step: r.step });
+    s.strength = Math.min(r.max, Math.max(r.min, s.strength)); slider.value = s.strength;
+    $("ticks").replaceChildren(...config.tools[s.hide].filter(t => t.strength <= r.max).map(t => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = t.name;
+      b.title = `${t.name}'s default. ${config.toolsNote}`;
+      b.setAttribute("aria-label", `Use ${t.name}'s default strength`);
+      b.style.left = `${100 * (t.strength - r.min) / (r.max - r.min)}%`;
+      b.onclick = () => { s.strength = t.strength; slider.value = t.strength; label(); read(); };
+      return b;
+    }));
+    label();
+  }
+  function label() {
+    const px = s.strength * config.fontPx, part = Math.round(s.strength * 100);
+    $("strength-out").textContent = s.hide === "gauss" ? `Blur ${part}% of letter size` : `Blocks ${part}% of letter size`;
+    slider.setAttribute("aria-valuetext", `${part} percent of letter size, ${px.toFixed(1)} pixels`);
+  }
+
+  function paint(r) {
+    canvas.width = r.w; canvas.height = r.h;
+    const x = canvas.getContext("2d"), d = x.createImageData(r.w, r.h);
+    for (let i = 0; i < r.gray.length; i++) { d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = r.gray[i]; d.data[4 * i + 3] = 255; }
+    x.putImageData(d, 0, 0);
+    canvas.style.imageRendering = s.hide === "blocks" ? "pixelated" : "auto";
+    fit(r);
+  }
+  function fit(r) {
+    const scale = Math.min(win.clientWidth / r.w, win.clientHeight / r.h, 3.1);
+    canvas.style.width = `${r.w * scale}px`; canvas.style.height = `${r.h * scale}px`;
+    const size = Math.min(config.fontPx * scale * 0.86, reading.clientHeight / 1.26);
+    reading.style.fontSize = `${size}px`;
+    const at = middles(r.best, r.w);
+    reading.replaceChildren(...r.chars.map((c, i) => {
+      const b = document.createElement("b"); b.textContent = c.ch;
+      b.style.left = `${at[i] * scale}px`;
+      b.style.setProperty("--sure", `${Math.round(c.confidence * 100)}%`);
+      b.classList.toggle("sure", c.confidence > 0.6);
+      return b;
+    }));
+  }
+  // Set each letter the AI read under the ink it came from, using the same typeface's own spacing.
+  const ruler = document.createElement("canvas").getContext("2d");
+  function middles(text, w) {
+    ruler.font = `${config.fontPx}px "${s.font}"`; ruler.fontKerning = "none";
+    const margin = 0.75 * config.fontPx, wide = n => ruler.measureText(text.slice(0, n)).width, all = wide(text.length) || 1;
+    return [...text].map((_, i) => margin + (wide(i) + wide(i + 1)) / 2 / all * (w - 2 * margin));
+  }
+  function say(r) {
+    const truth = s.text, n = [...truth].length;
+    if (r.best === truth) return "Our AI read it exactly.";
+    const right = lcs(truth, r.best);
+    return right / n >= 0.6 ? `Our AI got ${right} of ${n} characters.` : "Our AI can't read this one. A stronger attack might, so blur is still a gamble.";
+  }
+
+  const read = latest(async () => {
+    if (!alive) return;
+    const text = s.text;
+    if (!check(text)) return;
+    const kind = guessKind(text);
+    if (s.covered) {
+      // The cover fills the window whatever was typed, so the picture the AI gets never changes.
+      const { widthEm, heightEm, color } = config.cover, px = config.fontPx, w = widthEm * px, h = Math.round(heightEm * px);
+      const gray = new Float32Array(w * h).fill(Math.round(0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]));
+      const r = await ask("cover", { gray, w, h, fontPx: px, kind });
+      if (!s.covered) return;
+      drawStamp($("try-stamp"), { ...r, kind });
+      const none = document.createElement("span"); none.textContent = "Nothing to read"; reading.replaceChildren(none);
+      reading.style.fontSize = "";
+      verdict.textContent = "Every secret gets this same cover. Type another one and see.";
+      return;
+    }
+    const r = await ask("typed", { text, opts: { font: s.font, fontPx: config.fontPx, hide: s.hide, strength: s.strength, kind, gridX: 0, gridY: 0 } });
+    last = r;
+    if (s.covered || text !== s.text) return;
+    paint(r); drawStamp($("try-stamp"), { left: r.left, total: r.total, kind });
+    verdict.textContent = say(r);
+  });
+
+  function check(text) {
+    const hint = $("secret-hint"), bad = !supported(text);
+    hint.classList.toggle("wrong", bad);
+    hint.textContent = bad ? "Use letters, digits and common symbols. Our AI hasn't learned the rest." : text ? "Made up is best. It never leaves this page." : "Type something to hide.";
+    button.disabled = bad || !text;
+    return text && !bad;
+  }
+
+  secret.oninput = () => { s.text = secret.value; read(); };
+  slider.oninput = () => { s.strength = +slider.value; label(); uncover(); read(); };
+  font.onchange = () => { s.font = font.value; read(); };
+  form.onchange = e => { if (e.target.name === "hide") { s.hide = e.target.value; setSlider(); uncover(); read(); } };
+  $("make-up").onclick = () => { secret.value = s.text = makeUp(guessKind(s.text)); read(); };
+  form.onsubmit = e => { e.preventDefault(); s.covered ? uncover() : cover(); read(); };
+  function cover() { s.covered = true; win.classList.add("covered"); button.textContent = "Take the cover off"; button.classList.add("off"); canvas.setAttribute("aria-label", "A solid cover"); }
+  function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }
+  new ResizeObserver(() => { if (last && !s.covered) fit(last); }).observe(win);
+
+  setSlider(); button.disabled = true;
+  ready.then(async () => {
+    alive = true; check(s.text);
+    await Promise.all(config.fonts.map(f => document.fonts.load(`${config.fontPx}px "${f.family}"`)));
+    const end = s.strength, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!still) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);
+    read();
+  }).catch(() => { verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
+  for (const type of ["pointerdown", "keydown", "input"]) form.addEventListener(type, () => { s.touched = true; }, { once: true });
+  return {};
+}
+
+async function sweep(from, to, ms, step, stopped) {
+  const t0 = performance.now();
+  for (;;) {
+    const t = Math.min(1, (performance.now() - t0) / ms);
+    if (stopped()) return;
+    await step(from + (to - from) * (1 - (1 - t) ** 3));
+    if (t === 1) return;
+    await new Promise(requestAnimationFrame);
+  }
+}
+function lcs(a, b) {
+  const row = new Array(b.length + 1).fill(0);
+  for (const c of a) { let prev = 0; for (let j = 1; j <= b.length; j++) { const keep = row[j]; row[j] = c === b[j - 1] ? prev + 1 : Math.max(row[j], row[j - 1]); prev = keep; } }
+  return row[b.length];
+}

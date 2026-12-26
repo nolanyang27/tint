@@ -1,0 +1,38 @@
+import { ask } from "./engine.js";
+import { loadKinds } from "./kinds.js";
+import { startTry } from "./try.js";
+import { startPicture } from "./picture.js";
+import { startHow } from "./how.js";
+
+const config = await (await fetch("config.json")).json();
+document.title = config.name;
+document.querySelector("[data-name]").textContent = config.name;
+
+const ready = (async () => {
+  await loadKinds();
+  await ask("boot", { fonts: config.fonts });
+})();
+
+const screens = { try: startTry(config, ready), picture: null, how: null };
+const starters = { picture: () => startPicture(config, ready), how: () => startHow(config, ready) };
+
+function show() {
+  const id = location.hash.slice(1) in screens ? location.hash.slice(1) : "try";
+  for (const v of document.querySelectorAll("[data-view]")) v.hidden = v.id !== id;
+  for (const a of document.querySelectorAll("nav a")) a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  screens[id] ??= starters[id]();
+  screens[id]?.shown?.();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", show);
+show();
+
+// A live count, so visitors can see that nothing leaves. The browser's network panel shows the same.
+ready.then(() => {
+  const since = performance.now(), line = document.getElementById("requests");
+  const mine = () => performance.getEntriesByType("resource").filter(e => e.startTime > since).length;
+  setInterval(async () => {
+    const n = mine() + await ask("requests");
+    line.textContent = n ? `${n} files fetched from this site since our AI loaded. Nothing you typed was sent.` : "0 network requests since our AI loaded. Your text and pictures stay on your device.";
+  }, 1500);
+}).catch(() => {});

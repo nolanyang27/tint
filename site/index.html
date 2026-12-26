@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Blur Isn't Hiding</title>
+<meta name="description" content="Blur a secret and watch our AI read it back, on your own device. Then cover it properly.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#try" data-name>Blur Isn't Hiding</a>
+  <nav aria-label="Screens">
+    <a href="#try">Try it</a>
+    <a href="#picture">Check a picture</a>
+    <a href="#how">How it works</a>
+  </nav>
+</header>
+
+<main>
+<section id="try" class="envelope" data-view>
+  <div class="top">
+    <div class="address">
+      <h1>Blurred text can still be read</h1>
+      <p>Type a secret and drag the slider. Our AI tries to read it back, right here on your device.</p>
+    </div>
+    <div class="stamp" id="try-stamp"></div>
+  </div>
+
+  <div class="window" id="try-window">
+    <canvas id="try-canvas" role="img" aria-label="Your text, blurred"></canvas>
+    <div class="shutter" aria-hidden="true"></div>
+  </div>
+  <div class="reading" id="try-reading" aria-hidden="true"></div>
+  <p class="verdict" id="try-verdict" role="status">Loading our AI. This happens once.</p>
+
+  <form class="controls" id="try-form">
+    <div class="field secret">
+      <label for="secret">Your secret</label>
+      <div class="joined">
+        <input id="secret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="quiet" id="make-up">Make one up</button>
+      </div>
+      <p class="hint" id="secret-hint"></p>
+    </div>
+    <div class="field strength">
+      <div class="row">
+        <div class="switch" role="radiogroup" aria-label="How to hide it">
+          <label><input type="radio" name="hide" value="gauss"><span>Blur</span></label>
+          <label><input type="radio" name="hide" value="blocks"><span>Pixelate</span></label>
+        </div>
+        <output id="strength-out" for="strength"></output>
+      </div>
+      <input id="strength" type="range" aria-label="Strength">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="field face">
+      <label for="font">Typeface</label>
+      <select id="font"></select>
+      <p class="hint" id="font-hint"></p>
+    </div>
+    <button class="cover" id="cover-it">Cover it properly</button>
+  </form>
+</section>
+
+<section id="picture" class="envelope" data-view hidden>
+  <div class="address">
+    <h1>Check a screenshot before you send it</h1>
+    <p>Drag a box around the blurred part. You'll see the risk, never the hidden text.</p>
+  </div>
+  <div class="desk">
+    <div class="sheet" id="sheet">
+      <canvas id="pic-canvas" tabindex="0" role="application" aria-label="Your screenshot. Arrow keys move the box, Shift and arrow keys resize it."></canvas>
+    </div>
+    <div class="side">
+      <div class="stamp" id="pic-stamp"></div>
+      <p class="verdict" id="pic-verdict" role="status"></p>
+      <div class="field">
+        <label for="pic-kind">What's under the blur?</label>
+        <select id="pic-kind"></select>
+      </div>
+      <fieldset class="field" id="cover-shape">
+        <legend>Cover</legend>
+        <label class="pick"><input type="radio" name="shape" value="line" checked> The whole line</label>
+        <label class="pick"><input type="radio" name="shape" value="box"> A fixed-size box from here to the right</label>
+      </fieldset>
+      <button class="cover" id="fix">Cover it properly</button>
+      <div class="after" id="after" hidden>
+        <button class="solid" id="download">Download PNG</button>
+        <button class="solid" id="copy">Copy picture</button>
+        <button class="quiet" id="undo">Start over</button>
+      </div>
+      <p class="hint" id="pic-hint"></p>
+    </div>
+  </div>
+  <div class="open-row">
+    <label class="solid file"><input type="file" id="file" accept="image/*"> Open a screenshot</label>
+    <span class="hint">You can also drop one here or paste it. It stays on your device.</span>
+  </div>
+</section>
+
+<section id="how" class="envelope" data-view hidden>
+  <div class="address">
+    <h1>Blur moves the ink around. It doesn't remove it.</h1>
+    <p>Here is one made-up phone number going through our network, live, in your browser.</p>
+  </div>
+  <ol class="steps" id="steps"></ol>
+  <div id="results"></div>
+  <div class="lengths">
+    <h2>A tight black box still leaks</h2>
+    <p>The width of a box tells an attacker how long the secret is. In one study, a tight box put the hidden surname in the attacker's top ten half the time. <a href="https://www.preprints.org/manuscript/202612.0270">Vasa, 2026 preprint</a></p>
+    <div class="pair">
+      <figure><div class="bars" id="tight"></div><figcaption>Boxes cut to fit. Three names, three widths.</figcaption></figure>
+      <figure><div class="bars" id="fixed"></div><figcaption>Our cover. Three names, one cover.</figcaption></figure>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="bar">
+  <p id="requests" role="status">Everything runs on your device.</p>
+  <p><a href="licenses/">Fonts and licenses</a></p>
+</footer>
+<noscript><p class="noscript">This page runs an AI in your browser, so it needs JavaScript.</p></noscript>
+</body>
+</html>
