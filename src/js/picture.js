@@ -18,21 +18,22 @@ function planeOf(d, w, box) {
 export function startPicture(config, ready) {
   const view = $("pic-canvas"), x = view.getContext("2d"), meter = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
   const work = document.createElement("canvas"), wx = work.getContext("2d", { willReadFrequently: true });
-  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading";
+  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading", doubts = [];
   for (const [k, v] of Object.entries(KINDS)) kind.append(new Option(v.label, k));
 
-  const openWords = $("open-hint").textContent;
+  const openWords = $("open-hint").textContent, screen = $("picture");
+  addEventListener("resize", () => { screen.style.minHeight = ""; });
   function load(source, w, h) {
     const f = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h)));
     work.width = view.width = Math.round(w * f); work.height = view.height = Math.round(h * f);
-    $("sheet").classList.toggle("tall", h > 3 * w);   // a long scrolling screenshot keeps its width and scrolls
+    screen.style.minHeight = ""; $("sheet").classList.toggle("tall", h > 3 * w);   // a long scrolling screenshot keeps its width and scrolls
     $("open-hint").textContent = f < 1 ? `That picture is very large, so we're working on a ${work.width} by ${work.height} copy.` : openWords;
     wx.fillStyle = "#fff"; wx.fillRect(0, 0, work.width, work.height);   // see-through pictures are shown on white
     wx.drawImage(source, 0, 0, work.width, work.height);
     original = wx.getImageData(0, 0, work.width, work.height);
     reset();
   }
-  function reset() { mark = null; covered = edited = warned = false; hint.textContent = ""; refresh(); }
+  function reset() { mark = null; doubts = []; covered = edited = warned = false; hint.textContent = ""; refresh(); }
   function refresh() {
     $("fix").hidden = $("cover-shape").hidden = $("pic-what").hidden = covered; $("after").hidden = !edited; $("fix").disabled = !mark; warned = false;
     $("act").classList.toggle("reach", used && (!!mark || covered));
@@ -76,26 +77,35 @@ export function startPicture(config, ready) {
   // No AI needed: the cover is checked on the pixels themselves, right away.
   function fix() {
     const k = kind.value, shape = document.querySelector("[name=shape]:checked").value;
-    const area = coverArea(wx.getImageData(0, 0, work.width, work.height), mark, { ...config.cover, shape });
+    // Always measured on the picture as it was opened. An earlier cover's flat color would look like clean background.
+    const area = coverArea(original, mark, { ...config.cover, shape });
+    if (area.blank) { stamp.wait(meter, "Drag the box around the blurred part"); verdict.textContent = "There's nothing in this box, so there's nothing to cover."; return; }
     wx.fillStyle = `rgb(${config.cover.color})`; wx.fillRect(area.x, area.y, area.w, area.h);
     const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
     const solid = now.every((v, i) => v === (i % 4 === 3 ? 255 : config.cover.color[i % 4]));
+    const good = solid && area.sure && !area.framed && !area.cut, inside = d => d.x >= area.x && d.y >= area.y && d.x + d.w <= area.x + area.w && d.y + d.h <= area.y + area.h;
+    doubts = doubts.filter(d => !inside(d)); if (!good) doubts.push(area);
     covered = edited = used = true; refresh();
-    if (solid && area.sure && !area.framed) {
+    if (good && doubts.length) {
+      stamp.edges(meter);
+      verdict.textContent = "This one is covered, but something may still show beside an earlier cover in this picture.";
+      hint.textContent = "Look closely at the earlier one, or start over.";
+    } else if (good) {
       stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
       hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
       stamp.edges(meter);
-      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : "Something still shows right beside this cover. Drag a taller box and cover it again.";
-      hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : "On a photo or a busy background we can't tell text from picture, so look closely.";
+      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Drag a taller box and cover it again." : "We can't tell if something still shows beside this cover. Look closely, or drag a taller box.";
+      hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : area.cut ? "" : "On a photo or a busy background we can't tell text from picture.";
     }
     $("download").focus({ preventScroll: true });
   }
 
   // drawing the box: pointer, then keyboard
   const spot = e => { const b = view.getBoundingClientRect(); return { x: (e.clientX - b.left) * work.width / b.width, y: (e.clientY - b.top) * work.height / b.height }; };
-  view.onpointerdown = e => { view.setPointerCapture(e.pointerId); drag = { ...spot(e), before: mark }; };
+  // The words beside the picture change while a box is drawn. Hold the page's height, or the picture could move under the pointer.
+  view.onpointerdown = e => { screen.style.minHeight = `${screen.offsetHeight}px`; view.setPointerCapture(e.pointerId); drag = { ...spot(e), before: mark }; };
   view.onpointermove = e => { if (!drag) return; const p = spot(e), unit = work.width / view.clientWidth; if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6 * unit) return; if (!drag.moved && e.pointerType !== "mouse" && Math.abs(p.x - drag.x) < Math.abs(p.y - drag.y)) return;   // that finger is scrolling
     covered = false; used = true; hint.textContent = ""; drag.moved = true; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
   view.onpointerup = e => {

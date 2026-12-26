@@ -7,6 +7,7 @@ const SHAPE_SIDE = 5;   // edges this close on both sides belong to a shape wrap
 const TALL = 5;         // a shape that ends this close above and below gets covered whole
 const LAYOUT = 6;       // a slow change that runs on this far up or down is the page's background, not glow
 const TAIL = 4.2;       // a blurred line fades out within this many standard deviations
+const CUT = 1.2;        // this much changing color along the cover's edge, in letter sizes, means it cuts through a line
 
 // strict: every pixel counts, right for PNG. Otherwise allow for the speckle JPEG adds.
 export function coverArea(picture, box, options) {
@@ -16,10 +17,22 @@ export function coverArea(picture, box, options) {
 }
 
 function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm }, strict) {
-  const em = mark.h / 1.5, y0 = mark.y, y1 = mark.y + mark.h, middle = Math.round((y0 + y1) / 2), noise = strict ? 0 : 2;
+  const em = mark.h / 1.5, y0 = mark.y, y1 = mark.y + mark.h, noise = strict ? 0 : 2;
   const px = (x, y, k) => data[4 * (y * W + x) + k], within = y => y >= 0 && y < H;
   const apart = (x, y, c) => Math.max(Math.abs(px(x, y, 0) - c[0]), Math.abs(px(x, y, 1) - c[1]), Math.abs(px(x, y, 2) - c[2]));
   const color = (from, to, y) => [0, 1, 2].map(k => { let s = 0; for (let x = from; x < to; x++) s += px(x, y, k); return s / (to - from); });
+
+  // Start from the marked row nearest the middle that has something on it. The middle itself can be empty.
+  const varies = y => { const c = [0, 1, 2].map(k => px(mark.x, y, k)); for (let x = mark.x + 1; x < mark.x + mark.w; x++) if (apart(x, y, c) > 2 * noise) return true; return false; };
+  const middle = (() => {
+    const m = Math.round((y0 + y1) / 2);
+    for (let n = 0; n <= mark.h; n++) for (const y of [m - n, m + n]) if (y >= y0 && y < y1 && within(y) && varies(y)) return y;
+    // A very strong blur looks flat inside a small box, but the page changes on nearly every side of it.
+    const patch = (cx, cy) => { const a = Math.max(0, Math.round(cx - em / 2)), b = Math.min(W, Math.round(cx + em / 2)); return within(cy) && b > a ? color(a, b, cy) : null; };
+    const cx = mark.x + mark.w / 2, here = patch(cx, m), far = 3 * em, around = [[mark.x - far, m], [mark.x + mark.w + far, m], [cx, Math.round(y0 - far)], [cx, Math.round(y1 + far)]];
+    return here && around.filter(([u, v]) => { const c = patch(u, v); return c && c.some((s, k) => Math.abs(s - here[k]) > 0.6); }).length >= 3 ? m : null;
+  })();
+  if (middle === null) return { x: mark.x, y: mark.y, w: mark.w, h: mark.h, sure: true, blank: true };
 
   // Walk sideways from the text along one row. A soft fade is glow. A sudden change is some shape's edge.
   function side(x, step, y, c) {
@@ -126,7 +139,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
   }
   const need = Math.max(up + 0.6 * em, down + 1, wrapped ? 0 : TAIL * spread) + (strict ? 0 : 10);   // JPEG speckle stays inside 8-pixel blocks
   let reach = least; if (sure) while (reach < need) reach *= 2;   // on a photo there is no end to find, so keep the usual size
-  const top = Math.max(0, Math.floor(middle - reach)), bottom = Math.min(H, Math.ceil(middle + reach));
+  let top = Math.max(0, Math.floor(middle - reach)), bottom = Math.min(H, Math.ceil(middle + reach));
 
   // A taller shape around the text, such as a long chat bubble, can still show its width.
   let framed = false;
@@ -145,5 +158,24 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     for (let y = top; y < bottom && !spill; y++) spill = [[near && gap < em ? -1 : start - 1, -1], [stop, 1]].some(([x, s]) => x >= 0 && x < W && side(x, s, y, [0, 1, 2].map(k => px(x, y, k))).glow !== undefined);
     if (!spill) { x = start; w = stop - start; }
   }
-  return { x, y: top, w, h: bottom - top, sure, framed, grew: reach > least };
+
+  // The cover must not end partway through the next line. Move its edge on to clear ground, or say it couldn't.
+  const busy = (y, step) => {
+    if (!within(y)) return false;
+    const near = Math.round(em / 4); let sum = 0, done = x;
+    for (let u = x; u < x + w - 1; u++) if (apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) > (strict ? 0 : 8) && !runsOn(u, y, step)) { const a = Math.max(done, u - near), b = Math.min(x + w, u + near + 1); sum += Math.max(0, b - a); done = Math.max(done, b); }
+    return sum > CUT * em;
+  };
+  const onward = (y, step) => {                   // how many more rows to cover
+    const some = Math.round(0.4 * em);
+    for (let n = 0, run = 0; n <= TALL * em; n++) { run = busy(y + step * n, step) ? 0 : run + 1; if (run === n + 1 && run === CLEAN_ROWS) return 0; if (run === Math.max(CLEAN_ROWS, some)) return n + 1; }
+    return null;
+  };
+  let cut = false;
+  if (sure) {
+    let a = onward(top - 1, -1), b = onward(bottom, 1);
+    if ((a || b) && w < W) { x = 0; w = W; a = onward(top - 1, -1); b = onward(bottom, 1); }   // the next line may be longer than the box
+    cut = a === null || b === null; top = Math.max(0, top - (a ?? 0)); bottom = Math.min(H, bottom + (b ?? 0));
+  }
+  return { x, y: top, w, h: bottom - top, sure, framed, cut, blank: false, grew: reach > least };
 }

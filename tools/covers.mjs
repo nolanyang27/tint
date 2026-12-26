@@ -38,7 +38,7 @@ const run = async strength => {
         const i = 4 * (y * W + x);
         if ([0, 1, 2].some(k => Math.abs(d[i + k] - clean(i + k)) > slack)) traces++;
       }
-      out.push({ scene, says: a.sure && !a.framed, traces });
+      out.push({ scene, says: a.sure && !a.framed && !a.cut && !a.blank, traces });
     }
     return out;
   }, strength);

@@ -200,7 +200,7 @@ test("on a busy background it refuses to say covered", async () => {
   const noisy = await page.evaluate(async () => { const c = new OffscreenCanvas(700, 400), g = c.getContext("2d"), d = g.createImageData(700, 400); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : (i * 7919) % 251; g.putImageData(d, 0, 0); return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer())); });
   await page.setInputFiles("#file", { name: "n.png", mimeType: "image/png", buffer: Buffer.from(noisy) }); await idle(page);
   await page.focus("#pic-canvas"); await page.keyboard.press("ArrowRight"); await page.click("#fix");
-  assert.match(await text(page, "#pic-verdict"), /Something still shows/);
+  assert.match(await text(page, "#pic-verdict"), /can't tell if something still shows/);
   assert.ok((await traces(page, [255, 255, 255])).tall < 160, "the rest of the photo is left alone");
 });
 
@@ -301,6 +301,57 @@ test("the sample stays hidden until the visitor asks for it, and what they type 
   assert.equal(await dots(), "disc"); await page.click("#show"); assert.equal(await dots(), "none");
   await page.click("#make-up"); assert.equal(await dots(), "disc"); await page.focus("#show"); assert.equal(await dots(), "disc");
   await page.fill("#secret", "Mara Ellison"); await page.focus("#strength"); assert.equal(await dots(), "none");
+});
+
+// Two blurred lines, one close below the other, on white or on a cloudy photo. Returns a way to drag a box on them.
+async function openTwo(page, { cloudy = false, gap = 38, first = true }) {
+  const bytes = await page.evaluate(async a => {
+    const c = new OffscreenCanvas(900, 500), g = c.getContext("2d"); await document.fonts.load('28px "Open Sans"');
+    g.fillStyle = a.cloudy ? "#7f957f" : "#fff"; g.fillRect(0, 0, 900, 500);
+    if (a.cloudy) { g.filter = "blur(14px)"; for (let i = 0; i < 500; i++) { g.fillStyle = `hsl(110 ${8 + i % 9}% ${46 + i * 7 % 13}%)`; g.fillRect(i * 6151 % 900, i * 3571 % 500, 40, 40); } }
+    g.filter = "blur(5px)"; g.fillStyle = a.cloudy ? "#fff" : "#1c2330"; g.font = '28px "Open Sans"';
+    if (a.first) g.fillText("Maria Example", 250, 200); g.fillText("(212) 555-0147", 250, 200 + a.gap);
+    return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer()));
+  }, { cloudy, gap, first });
+  await page.setInputFiles("#file", { name: "two.png", mimeType: "image/png", buffer: Buffer.from(bytes) }); await idle(page);
+  return async (x, y, w, h) => {
+    const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / 900;
+    await page.mouse.move(b.x + x * k, b.y + y * k); await page.mouse.down(); await page.mouse.move(b.x + (x + w) * k, b.y + (y + h) * k, { steps: 5 }); await page.mouse.up(); await idle(page);
+  };
+}
+const verdictOf = async page => await text(page, "#pic-stamp") + " " + await text(page, "#pic-verdict");
+
+test("covering the same place twice can't turn a doubtful cover into a sure one", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 1000 } }), drag = await openTwo(page, { cloudy: true, gap: 45 });
+  for (const more of [0, 3, 6]) {
+    await drag(240 - more, 176 - more, 260 + 2 * more, 40 + 2 * more); await page.click("#fix");
+    assert.match(await verdictOf(page), /Not covered yet/, `box ${more} px larger`);
+  }
+});
+
+test("a box on empty space covers nothing and says so, and one that touches the glow hides the line", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 1000 } });
+  let drag = await openTwo(page, { first: false }); await drag(250, 330, 220, 40); await page.click("#fix");
+  assert.doesNotMatch(await verdictOf(page), /Covered|none of them/); assert.match(await verdictOf(page), /nothing in this box/i);
+  drag = await openTwo(page, { first: false }); await drag(250, 250, 220, 40); await page.click("#fix");
+  if (/^Covered/.test(await verdictOf(page))) assert.equal((await traces(page, [255, 255, 255])).odd, 0);
+});
+
+test("a cover never ends partway through the next line", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 1000 } });
+  for (const shape of ["line", "box"]) for (const gap of [36, 40, 46, 54, 64, 90]) {
+    const drag = await openTwo(page, { gap }); await page.check(`[name=shape][value=${shape}]`);
+    await drag(246, 176, 200, 32); await page.click("#fix"); assert.match(await verdictOf(page), /^Covered/, `${shape}, ${gap} px apart`);
+    const { odd } = await traces(page, [255, 255, 255]); assert.ok(odd === 0 || odd > 4000, `${shape}, ${gap} px apart: ${odd} pixels of the next line left`);
+  }
+});
+
+test("the picture stays still while a box is drawn, even at the bottom of the page", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 700 } }); await until(page, "#pic-verdict", "This can be read");
+  await page.evaluate(() => scrollTo(0, 1e6)); const top = () => page.evaluate(() => document.querySelector("#pic-canvas").getBoundingClientRect().top);
+  const b = await page.locator("#pic-canvas").boundingBox(), before = await top();
+  await page.mouse.move(b.x + 100, b.y + 300); await page.mouse.down(); await page.mouse.move(b.x + 300, b.y + 330, { steps: 3 }); await page.mouse.move(b.x + 420, b.y + 350, { steps: 3 });
+  assert.equal(await top(), before); await page.mouse.up(); await idle(page); assert.equal(await top(), before);
 });
 
 });
