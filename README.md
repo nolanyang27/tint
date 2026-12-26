@@ -39,7 +39,7 @@ flowchart LR
 
 - **Network.** Convolutional layers, then four attention layers, with a CTC output, about 4.2 million weights. Trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
 - **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it, shown as the number of guesses our AI needs. Above 100 million it takes in more than 90%, because the largest counts ran too low on typefaces the network never saw. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
-- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. When it can't tell text from background, as on a photo, it says so. See [`src/js/cover.js`](src/js/cover.js).
+- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it. See [`src/js/cover.js`](src/js/cover.js).
 - **Browser.** ONNX Runtime Web in a worker. Tests check that it matches the Python version.
 
 ## Results
