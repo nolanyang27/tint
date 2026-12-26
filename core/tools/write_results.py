@@ -1,0 +1,46 @@
+"""Collect the test outputs in runs/ into results/: the raw JSON, one table and two charts.
+
+    python tools/write_results.py --runs v1 v2
+"""
+import argparse, json, pathlib, shutil
+import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / "results"
+INK, SOFT, GRID, PAPER, BLUE, ORANGE = "#191919", "#666666", "#e4e4e4", "#ffffff", "#257de0", "#f47230"
+NAME = {"gauss": "Blur", "blocks": "Blocks"}
+a = argparse.ArgumentParser(); a.add_argument("--runs", nargs="+", default=["v1", "v2"]); a = a.parse_args(); OUT.mkdir(exist_ok=True)
+R = {}
+for r in a.runs:
+    for f in sorted((ROOT / "runs" / r).glob("*.json")): shutil.copy(f, OUT / f"{r}-{f.name}")
+    R[r] = json.loads((ROOT / "runs" / r / "eval-dev.json").read_text())
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK, "axes.edgecolor": GRID, "axes.labelcolor": SOFT, "xtick.color": SOFT, "ytick.color": SOFT, "figure.facecolor": PAPER, "axes.facecolor": PAPER, "svg.fonttype": "none"})
+def frame(ax):
+    for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
+    ax.grid(axis="y", color=GRID, lw=.8); ax.set_axisbelow(True); ax.tick_params(length=0)
+last = a.runs[-1]
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.9), sharey=True)
+for ax, h in zip(axes, NAME):
+    frame(ax)
+    for r, c in zip(a.runs, (ORANGE, BLUE)):
+        p = sorted((x["strength"], x["exact"], x["lo"], x["hi"]) for x in R[r] if x["hide"] == h); X = [q[0] for q in p]
+        ax.fill_between(X, [100 * q[2] for q in p], [100 * q[3] for q in p], color=c, alpha=.12, lw=0); ax.plot(X, [100 * q[1] for q in p], color=c, lw=2, marker="o", ms=6, mec=PAPER, mew=1.5, label=f"Version {r[1]}")
+    ax.set_title(NAME[h], loc="left", fontsize=11, fontweight="bold"); ax.set_xlabel("Strength, as a share of the font size"); ax.set_ylim(-2, 102); ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    for x in ((.29, .54) if h == "gauss" else (.39, .57)): ax.axvline(x, color=SOFT, lw=.8, ls=(0, (2, 3)))
+axes[1].legend(frameon=False, loc="upper right", bbox_to_anchor=(.99, 1.13), ncol=2); axes[0].annotate("dotted: typical real tools", (.30, 96), color=SOFT, fontsize=8.5)
+fig.suptitle("Whole secrets read exactly right, in typefaces the network never saw", x=.02, ha="left", fontsize=12); fig.tight_layout(); fig.savefig(OUT / "accuracy.png", dpi=200); fig.savefig(OUT / "accuracy.svg"); plt.close(fig)
+m = json.loads((ROOT / "runs" / last / "k3.json").read_text())
+fig, ax = plt.subplots(figsize=(4.8, 4.6)); frame(ax); ax.grid(axis="x", color=GRID, lw=.8); ax.plot([50, 100], [50, 100], color=SOFT, lw=1, ls=(0, (4, 3))); ax.plot([100 * v for v in m["claimed"]], [100 * v for v in m["actual"]], color=BLUE, lw=2, marker="o", ms=7, mec=PAPER, mew=1.5)
+ax.plot([90], [100 * m["inside"]], color=ORANGE, marker="o", ms=9, mec=PAPER, mew=1.5); ax.annotate("as shipped", (90, 100 * m["inside"]), xytext=(-8, 6), textcoords="offset points", ha="right", color=INK, fontsize=9)
+ax.annotate("perfectly honest", (60, 56.5), rotation=42, color=SOFT, fontsize=9); ax.set_xlabel("What the meter claims, before correction"); ax.set_ylabel("How often the secret was in the group"); [q.set_major_formatter(lambda v, _: f"{v:.0f}%") for q in (ax.xaxis, ax.yaxis)]
+ax.set_title(f"Is the leak meter honest? ({m['n']:,} pictures)", loc="left", fontsize=11); fig.tight_layout(); fig.savefig(OUT / "meter.png", dpi=200); fig.savefig(OUT / "meter.svg")
+T = ["# Results", "", "Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) and names never used in training. A result counts only if the whole secret is exactly right. Phones, cards, codes, names, emails, addresses and random strings in equal parts. Brackets are 95% ranges. Strength is a share of the font size. A star marks the median default of real tools.", "",
+     "| Hiding | Strength | " + " | ".join(f"Version {r[1]}" for r in a.runs) + f" | Pictures each | Phones only, version {last[1]} |", "|" + "---|" * (4 + len(a.runs))]
+for x in R[last]:
+    row = [next(y for y in R[r] if (y["hide"], y["strength"]) == (x["hide"], x["strength"])) for r in a.runs]
+    T.append(f"| {NAME[x['hide']]} | {x['strength']}{'*' if x['size'] else ''} | " + " | ".join(f"{y['exact']:.0%} [{y['lo']:.0%}-{y['hi']:.0%}]" for y in row) + f" | {'/'.join(dict.fromkeys(str(y['n']) for y in row))} | {x['kind']['phone']:.0%} |")
+T += ["", "![Accuracy by strength](accuracy.png)", "", "## Leak meter", "", f"When the meter names a group, the true secret was in it **{m['inside']:.1%}** of the time [{m['lo']:.1%}-{m['hi']:.1%}], against the 90% it claims ({m['n']:,} pictures, corrected on two typefaces and checked on two others, both ways).", "", "| Count shown | Secret in the group | Pictures |", "|---|---|---|"]
+T += [f"| {b['lo']:,.0f} to {'the total' if b['hi'] == float('inf') else format(b['hi'], ',.0f')} | {b['inside']:.1%} | {b['n']} |" for b in m["by_left"]]
+T += ["", "![Claimed against actual](meter.png)"]
+k2 = ROOT / "runs" / last / "k2.json"
+if k2.exists():
+    T += ["", "## Against Tesseract, on the same pictures", "", f"| Hiding | Strength | Version {last[1]} | Tesseract, best of 4 tries | Pictures |", "|---|---|---|---|---|"] + [f"| {NAME.get(x['hide'], 'None')} | {x['strength']} | {x['ours']:.0%} | {x['tesseract']:.0%} | {x['n']} |" for x in json.loads(k2.read_text())]
+(OUT / "README.md").write_text("\n".join(T) + "\n"); print("\n".join(T))

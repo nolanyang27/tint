@@ -10,7 +10,7 @@ from .made_up import KINDS, MadeUp
 from .model import Reader, steps
 from .picture import families, sample
 from .train import RUNS, collate, greedy
-GRID = [("gauss", s) for s in (.1, .15, .2, .25)] + [("blocks", s) for s in (.15, .2, .25, .3)]
+GRID = [("gauss", s) for s in (.1, .15, .2, .25, .35, .42)] + [("blocks", s) for s in (.1, .15, .2, .25, .3, .45)]
 REAL = [("gauss", .29, 28), ("gauss", .54, 14), ("blocks", .39, 28), ("blocks", .57, 14)]   # medians of real tools: 2x screen, normal screen
 KINDS7 = ["phone", "card", "code", "name", "email", "address", "random"]
 
