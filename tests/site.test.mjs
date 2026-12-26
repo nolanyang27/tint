@@ -331,7 +331,7 @@ test("covering the same place twice can't turn a doubtful cover into a sure one"
 test("a box on empty space covers nothing and says so, and one that touches the glow hides the line", async () => {
   const page = await open("picture", { size: { width: 1366, height: 1000 } });
   let drag = await openTwo(page, { first: false }); await drag(250, 330, 220, 40); await page.click("#fix");
-  assert.doesNotMatch(await verdictOf(page), /Covered|none of them/); assert.match(await verdictOf(page), /nothing in this box/i);
+  assert.doesNotMatch(await verdictOf(page), /Covered|none of them/); assert.match(await verdictOf(page), /anything in this box/i);
   drag = await openTwo(page, { first: false }); await drag(250, 250, 220, 40); await page.click("#fix");
   if (/^Covered/.test(await verdictOf(page))) assert.equal((await traces(page, [255, 255, 255])).odd, 0);
 });

@@ -79,7 +79,7 @@ export function startPicture(config, ready) {
     const k = kind.value, shape = document.querySelector("[name=shape]:checked").value;
     // Always measured on the picture as it was opened. An earlier cover's flat color would look like clean background.
     const area = coverArea(original, mark, { ...config.cover, shape, lossy });
-    if (area.blank) { stamp.wait(meter, "Drag the box around the blurred part"); verdict.textContent = "There's nothing in this box, so there's nothing to cover."; return; }
+    if (area.blank) { stamp.wait(meter, "Drag the box around the blurred part"); verdict.textContent = "We can't see anything in this box, so nothing was covered. If you can, drag a bigger box."; return; }
     wx.fillStyle = `rgb(${config.cover.color})`; wx.fillRect(area.x, area.y, area.w, area.h);
     const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
     const solid = now.every((v, i) => v === (i % 4 === 3 ? 255 : config.cover.color[i % 4]));
@@ -93,7 +93,8 @@ export function startPicture(config, ready) {
     } else if (good) {
       stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
-      hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "To be sure nothing shows, this cover takes in the lines next to it too. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
+      const why = shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : "";
+      hint.textContent = why + (area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "To be sure nothing shows, this cover takes in the lines next to it too. " : area.grew ? "We made the cover taller so nothing of the text shows. It can hide parts of the lines next to it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
       stamp.edges(meter);
       verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Start over with a taller box." : "We can't tell if something still shows beside this cover. Look closely, or start over with a taller box.";
