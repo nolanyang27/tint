@@ -52,7 +52,7 @@ test("for a picture, only numbers come back: nothing readable reaches the page o
   const page = await open("picture"); await idle(page);
   await page.evaluate(() => { crossed.length = 0; });          // forget the "Try it" sample, which was typed
   await page.focus("#pic-canvas"); await page.keyboard.press("ArrowRight"); await idle(page);
-  assert.ok(await page.evaluate(() => crossed.some(m => m.ok?.left)));
+  await page.waitForFunction(() => crossed.some(m => m.ok?.left));
   const strings = await page.evaluate(() => {
     const found = [], walk = v => { if (typeof v === "string") found.push(v); else if (v && typeof v === "object" && !ArrayBuffer.isView(v)) Object.values(v).forEach(walk); };
     crossed.forEach(walk); return found;
@@ -119,7 +119,7 @@ test("odd input gets a clear message", async () => {
 
 // ---- the picture screen, with awkward pictures ----
 // Draws blurred text in the page, opens it as a file, and marks a box around the letters themselves.
-async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall = 420, ink = "#1c2330", paper = "#fff", box = {} }) {
+async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall = 520, ink = "#1c2330", paper = "#fff", box = {} }) {
   const made = await page.evaluate(async a => {
     const c = new OffscreenCanvas(a.wide, a.tall), g = c.getContext("2d"); await document.fonts.load(`${a.px}px "Open Sans"`);
     if (a.paper) { g.fillStyle = a.paper; g.fillRect(0, 0, a.wide, a.tall); }
@@ -146,21 +146,20 @@ const traces = (page, paper) => page.evaluate(paper => {
 
 test("the cover leaves no glow, and names of any length get the same cover", async () => {
   const page = await open("picture");
-  for (const sigma of [0.15, 0.54, 1.0]) {
+  for (const sigma of [0.15, 0.29, 0.54, 0.75, 1.0]) {
     const heights = [];
-    for (const words of ["Al Yu", "Mara Ellison", "Bartholomew Fitzgerald"]) {
+    for (const words of ["Al Yu", "Mara Ellison", "Bartholomew Fitzgerald", "(415) 555-0137"]) {
       await openBlurred(page, { text: words, sigma }); await page.click("#fix");
       assert.match(await text(page, "#pic-verdict"), /^Covered/, `${words} at ${sigma}`);
       const left = await traces(page, [255, 255, 255]); assert.equal(left.odd, 0, `${words} at ${sigma}`); heights.push(left.tall);
     }
-    // A letter with a tail, like g, may add one step. A person's hand-drawn box varies by more than that.
-    assert.ok(Math.max(...heights) - Math.min(...heights) <= 11, `cover heights at ${sigma}: ${heights}`);
+    assert.equal(new Set(heights).size, 1, `cover heights at ${sigma}: ${heights}`);
   }
 });
 
 test("a thin or partial box still hides the whole secret", async () => {
   const page = await open("picture"), long = "bartholomew.fitzgerald@example.com";
-  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.15, box: { y: 196, h: 10 } }); await page.click("#fix");
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.15, box: { y: 246, h: 10 } }); await page.click("#fix");
   assert.equal((await traces(page, [255, 255, 255])).odd, 0);
   await openBlurred(page, { text: long, sigma: 0.15, box: { w: 90 } });
   await page.check("[name=shape][value=box]"); await page.click("#fix");

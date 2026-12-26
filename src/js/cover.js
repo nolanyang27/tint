@@ -37,10 +37,11 @@ export function coverArea({ data, width: W, height: H }, mark, { shape, widthEm,
     sure = false;
     return y;
   };
-  // Heights go up in half-letter steps, so the cover's own size says little about the letters.
-  const middle = (y0 + y1) / 2, half = em / 2, least = heightEm * em / 2;
-  const step = d => Math.max(least, Math.ceil(d / half) * half);
-  const top = Math.max(0, Math.floor(middle - step(middle - grow(y0 - 1, -1)))), bottom = Math.min(H, Math.ceil(middle + step(grow(y1, 1) + 1 - middle)));
+  // A short secret glows less far than a long one, so the cover only comes in a few heights, each double the last.
+  const middle = (y0 + y1) / 2, least = heightEm * em / 2;
+  const step = d => { let size = least; while (size < d) size *= 2; return size; };
+  const reach = step(Math.max(middle - grow(y0 - 1, -1), grow(y1, 1) + 1 - middle));
+  const top = Math.max(0, Math.floor(middle - reach)), bottom = Math.min(H, Math.ceil(middle + reach));
 
   let x = 0, w = W;
   if (shape === "box") {
