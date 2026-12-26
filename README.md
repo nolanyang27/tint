@@ -9,7 +9,7 @@
 ## Judges, start here
 
 1. Open [the site](https://tint-flame.vercel.app). A made-up phone number is already blurred, and the AI has already read it.
-2. Drag the slider, or switch to Pixelate, and watch the count of likely secrets change.
+2. Drag the slider, or switch to Pixelate, and watch how many guesses our AI needs.
 3. Press **Cover it properly**. There's nothing left to read, and the cover is the same size whatever you typed.
 
 To check our main result, look at [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py). It scores the network on typefaces and names it never trained on.
@@ -18,7 +18,7 @@ To check our main result, look at [`core/blurcore/evaluate.py`](core/blurcore/ev
 
 | Screen | What happens |
 |---|---|
-| **Try it** | Type a secret, pick blur or pixelation and drag the slider. The AI reads it live, and a leak meter counts the secrets that are still likely. |
+| **Try it** | Type a secret, pick blur or pixelation and drag the slider. The AI reads it live, and a leak meter shows how many guesses it still needs. |
 | **Check a picture** | Open a screenshot and mark the blurred part. You get the risk, never the text. Cover it, then copy or download a clean image without metadata. |
 | **How it works** | One made-up phone number goes through the network step by step, and 1,000 recorded readings sit on one screen. |
 
@@ -32,7 +32,7 @@ flowchart LR
   D --> E[Scores for 82 characters at each step]
   E --> F[Format rules, such as ten digits]
   F --> G[Reading, only for text you typed]
-  F --> H[Leak meter: how many secrets are still likely]
+  F --> H[Leak meter: how many guesses it needs]
 ```
 
 - **Network.** Convolutional layers with a CTC output, trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
@@ -47,15 +47,11 @@ Every test uses made-up secrets, typefaces the network never trained on, and nam
 **How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training.
 
 ## Why there is no unblur tool here
-
-Tint reads a secret back only when you typed that secret into the page. For an uploaded picture, the part that runs the AI sends back numbers and never text. The built site exports nothing that can be called to read a picture, and the repository has no unblur script, command or API. We left them out on purpose. Tint is meant to get people to stop trusting blur, not to read their screenshots.
-
-The network's weights are public, as they must be to run in your browser. Someone with the right skills could write a decoder around them, just as they could train a network from published research. That is one more reason to use a solid cover.
-
+Tint reads a secret back only when you typed that secret into the page. For an uploaded picture, the part that runs the AI sends back numbers and never text, and the built site exports nothing that can be called to read one.
+The repository has no ready-made tool that takes a picture and prints its text. The training and test code does decode text, because that is how we score the network, but it only works on made-up secrets it drew itself. None of those scripts opens a picture file. We left that step out on purpose. Tint is meant to get people to stop trusting blur, not to read their screenshots.
+The network and its code are public, so a determined person could still build an attack from them, just as they could from research published since 2016. That is one more reason to use a solid cover.
 **A low reading from Tint is not proof that a blur is safe.** A stronger attack may exist. Only a solid cover removes the text.
-
 All secrets in training, tests, samples and the video are made up. Card numbers always fail the check digit. The site's sample phone numbers are in the 555-01xx range reserved for fiction.
-
 ## Run it
 
 You need Node.js. The network is already in the repository.

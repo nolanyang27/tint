@@ -1,13 +1,13 @@
 import { ask, latest, progress } from "./engine.js";
-import { guessKind, supported, makeUp, everyone } from "./kinds.js";
+import { guessKind, supported, makeUp } from "./kinds.js";
 import { gaussianBlur, pixelate } from "../core/reader.js";
-import { drawStamp } from "./stamp.js";
+import { stamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 
 export function startTry(config, ready) {
   const s = { ...config.start, covered: false, gridX: 0, gridY: 0, shownKind: config.start.kind };
   const win = $("try-window"), canvas = $("try-canvas"), reading = $("try-reading"), verdict = $("try-verdict"), form = $("try-form");
-  const secret = $("secret"), slider = $("strength"), font = $("font"), button = $("cover-it");
+  const secret = $("secret"), slider = $("strength"), font = $("font"), button = $("cover-it"), meter = $("try-stamp");
   let last = null, alive = false;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -15,7 +15,7 @@ export function startTry(config, ready) {
   for (const f of config.fonts) font.append(new Option(f.label, f.family, f.family === s.font, f.family === s.font));
   $("font-hint").textContent = config.fontsNote;
   form.elements.hide.value = s.hide;
-  drawStamp($("try-stamp"), {}, "Counting what's possible");
+  stamp.wait(meter, "Counting the guesses it takes");
 
   function setSlider() {
     const r = config.slider[s.hide];
@@ -88,9 +88,10 @@ export function startTry(config, ready) {
   // The cover replaces the picture itself. It is one color and one size, so no secret can be told from another.
   let closing;
   function showCover(kind) {
-    drawStamp($("try-stamp"), { left: everyone(kind), total: everyone(kind), kind });
+    stamp.covered(meter, kind);
     const none = document.createElement("span"); none.textContent = "Nothing to read"; reading.replaceChildren(none); reading.style.fontSize = "";
-    verdict.textContent = "Every secret gets this same cover. Type another one and see.";
+    const own = document.createElement("a"); own.href = "#picture"; own.textContent = "check your own screenshot";
+    verdict.replaceChildren("Every secret gets this same cover. Now ", own, ".");
     clearTimeout(closing);
     closing = setTimeout(() => { if (s.covered) wipe(); }, last && !still ? 560 : 0);   // after the window has closed
   }
@@ -101,17 +102,22 @@ export function startTry(config, ready) {
 
   const read = latest(async () => {
     const text = s.text;
-    if (!check(text)) return;
+    if (!check(text)) return blank();
     if (s.covered) return showCover(guessKind(text));
     if (!alive) return preview();
     const kind = guessKind(text);
     const r = await ask("typed", { text, opts: { font: s.font, fontPx: config.fontPx, hide: s.hide, strength: s.strength, kind, gridX: 0, gridY: 0 } });
     last = r;
     if (s.covered || text !== s.text) return;
-    paint(r); drawStamp($("try-stamp"), { left: r.left >= r.total * 0.9 ? everyone(kind) : r.left, total: everyone(kind), kind });
+    paint(r);
+    stamp.guesses(meter, kind, r.best === text ? r.left : Math.max(2, r.left), config.trustCountsUpTo);   // a wrong first guess means at least two
     verdict.textContent = say(r);
   });
 
+  function blank() {
+    last = null; canvas.width = canvas.height = 1; reading.replaceChildren(); verdict.textContent = "";
+    stamp.wait(meter, "Waiting for a secret");
+  }
   function check(text) {
     const hint = $("secret-hint"), bad = !supported(text);
     hint.classList.toggle("wrong", bad);

@@ -1,9 +1,9 @@
 // Check a picture. The worker answers with numbers only, so hidden text never reaches this file.
 import { ask, latest } from "./engine.js";
-import { KINDS, makeUp, everyone } from "./kinds.js";
+import { KINDS, makeUp } from "./kinds.js";
 import { coverArea } from "./cover.js";
 import { gaussianBlur } from "../core/reader.js";
-import { drawStamp } from "./stamp.js";
+import { stamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 const MOST_PIXELS = 16e6;
 // One plane of brightness. Colored text can match its background in gray, so use the channel where it stands out most.
@@ -15,9 +15,9 @@ function planeOf(d) {
 }
 
 export function startPicture(config, ready) {
-  const view = $("pic-canvas"), x = view.getContext("2d"), stamp = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
+  const view = $("pic-canvas"), x = view.getContext("2d"), meter = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
   const work = document.createElement("canvas"), wx = work.getContext("2d", { willReadFrequently: true });
-  let original = null, mark = null, covered = false, edited = false, drag = null, alive = false;
+  let original = null, mark = null, covered = false, edited = false, drag = null, alive = false, used = false;
   for (const [k, v] of Object.entries(KINDS)) kind.append(new Option(v.label, k));
 
   function load(source, w, h) {
@@ -31,8 +31,8 @@ export function startPicture(config, ready) {
   function reset() { mark = null; covered = edited = false; hint.textContent = ""; refresh(); }
   function refresh() {
     $("fix").hidden = $("cover-shape").hidden = $("pic-what").hidden = covered; $("after").hidden = !edited; $("fix").disabled = !mark;
-    $("fix").classList.toggle("reach", !!mark && !covered);
-    if (!mark && !covered) { drawStamp(stamp, {}, "Drag a box around the blurred part"); verdict.textContent = ""; }
+    $("act").classList.toggle("reach", used && (!!mark || covered));
+    if (!mark && !covered) { stamp.wait(meter, "Drag a box around the blurred part"); verdict.textContent = ""; }
     draw();
   }
   function draw() {
@@ -41,6 +41,11 @@ export function startPicture(config, ready) {
     const unit = work.width / (view.clientWidth || work.width);
     x.lineWidth = 3 * unit; x.strokeStyle = "#d1263a"; x.strokeRect(mark.x, mark.y, mark.w, mark.h);
   }
+  // On a phone the answer sits over the bottom of the screen, so keep the marked line above it.
+  function clear() {
+    const low = view.getBoundingClientRect().top + (mark.y + mark.h) * view.clientHeight / work.height, bar = $("act").getBoundingClientRect();
+    if (getComputedStyle($("act")).position === "fixed" && low > bar.top - 24) scrollBy({ top: low - bar.top + 24 });
+  }
   const clean = m => { const a = Math.max(0, Math.min(m.x, m.x + m.w)), b = Math.max(0, Math.min(m.y, m.y + m.h)), c = Math.min(work.width, Math.max(m.x, m.x + m.w)), d = Math.min(work.height, Math.max(m.y, m.y + m.h)); return { x: Math.round(a), y: Math.round(b), w: Math.round(c - a), h: Math.round(d - b) }; };
 
   const measure = latest(async () => {
@@ -48,12 +53,10 @@ export function startPicture(config, ready) {
     const m = mark, k = kind.value;
     const r = await ask("risk", { gray: planeOf(wx.getImageData(m.x, m.y, m.w, m.h).data), w: m.w, h: m.h, kind: k });
     if (m !== mark || covered) return;
-    // Small counts have held up in our checks. Large ones have not yet, so we don't print them.
-    const pinned = r.left <= config.trustCountsUpTo && r.left < r.total * 0.9;
-    if (r.empty) { drawStamp(stamp, {}, "Nothing to read here"); verdict.textContent = "There's nothing in this box. Drag it over the blurred part."; }
-    else if (r.fit < config.leastFit) { drawStamp(stamp, { word: "No match", kind: k }); verdict.textContent = `This doesn't look like ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Pick what's under the blur, and cover it either way.`; }
-    else if (pinned) { drawStamp(stamp, { left: r.left, total: everyone(k), kind: k }); verdict.textContent = "This can be read. Cover it before you send it."; }
-    else { drawStamp(stamp, { word: "Not pinned down", kind: k }); verdict.textContent = "Our AI couldn't pin this down. That doesn't make blur safe, so cover it anyway."; }
+    if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
+    else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Try a tighter box, and cover it either way.`; }
+    else if (stamp.guesses(meter, k, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = "This can be read. Cover it before you send it.";
+    else verdict.textContent = "That doesn't make blur safe, so cover it anyway.";
   });
 
   // No AI needed: the cover is checked on the pixels themselves, right away.
@@ -63,13 +66,13 @@ export function startPicture(config, ready) {
     wx.fillStyle = `rgb(${config.cover.color})`; wx.fillRect(area.x, area.y, area.w, area.h);
     const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
     const solid = now.every((v, i) => v === (i % 4 === 3 ? 255 : config.cover.color[i % 4]));
-    covered = edited = true; refresh();
+    covered = edited = used = true; refresh();
     if (solid && area.sure && !area.framed) {
-      drawStamp(stamp, { left: everyone(k), total: everyone(k), kind: k });
+      stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
       hint.textContent = (area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
-      drawStamp(stamp, { word: "Check the edges", kind: k });
+      stamp.edges(meter);
       verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : "Something still shows right beside this cover. Drag a taller box and cover it again.";
       hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : "On a photo or a busy background we can't tell text from picture, so look closely.";
     }
@@ -79,12 +82,12 @@ export function startPicture(config, ready) {
   // drawing the box: pointer, then keyboard
   const spot = e => { const b = view.getBoundingClientRect(); return { x: (e.clientX - b.left) * work.width / b.width, y: (e.clientY - b.top) * work.height / b.height }; };
   view.onpointerdown = e => { view.setPointerCapture(e.pointerId); const p = spot(e); drag = p; };
-  view.onpointermove = e => { if (!drag) return; const p = spot(e), unit = work.width / view.clientWidth; if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6 * unit) return; covered = false; hint.textContent = ""; drag.moved = true; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
+  view.onpointermove = e => { if (!drag) return; const p = spot(e), unit = work.width / view.clientWidth; if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6 * unit) return; covered = false; used = true; hint.textContent = ""; drag.moved = true; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
   view.onpointerup = e => {
     if (drag?.moved) {
       if (mark.h < mark.w && e.pointerType !== "mouse") mark = aroundLine(mark);
       if (mark.w < 8 || mark.h < 8) mark = null;
-      refresh(); measure();
+      refresh(); measure(); if (mark) clear();
     }
     drag = null;
   };
@@ -102,7 +105,7 @@ export function startPicture(config, ready) {
   view.onkeydown = e => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!d) return;
-    e.preventDefault(); covered = false;
+    e.preventDefault(); covered = false; used = true;
     const step = Math.max(2, Math.round(work.width / 150));
     mark ??= { x: Math.round(work.width * .3), y: Math.round(work.height * .4), w: Math.round(work.width * .3), h: Math.round(work.width * .05) };
     const m = { ...mark };
@@ -121,12 +124,12 @@ export function startPicture(config, ready) {
   };
   $("copy").onclick = async () => {
     try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]); hint.textContent = "Copied. Paste it into your message."; }
-    catch { hint.textContent = "This browser won't copy pictures. Download it instead."; }
+    catch { hint.textContent = "This browser won't copy pictures. Save it instead."; }
   };
 
   async function open(file) {
     if (!file) return;
-    try { const b = await createImageBitmap(file); load(b, b.width, b.height); b.close(); hint.textContent = ""; }
+    try { const b = await createImageBitmap(file); load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; hint.textContent = ""; }
     catch { hint.textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
   }
   $("file").onchange = e => { open(e.target.files[0]); e.target.value = ""; };
@@ -146,23 +149,24 @@ export function startPicture(config, ready) {
 }
 
 // A made-up support ticket with a made-up phone number, blurred the way a screenshot tool would do it.
+// Small screens get a narrow one, so its text stays readable.
 function ticket(config) {
-  const c = document.createElement("canvas"); c.width = 1080; c.height = 700;
+  const small = innerWidth < 760, W = small ? 640 : 1080, H = 680, left = small ? 28 : 48, at = small ? 190 : 250;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d", { willReadFrequently: true }), px = 28;
   const text = (t, x, y, size = px, color = "#1c2330", weight = 400) => { g.font = `${weight} ${size}px "Open Sans"`; g.fontKerning = "none"; g.fillStyle = color; g.fillText(t, x, y); };
-  g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 700);
-  g.fillStyle = "#eef0f3"; g.fillRect(0, 0, 1080, 84);
-  text("Ticket 4821", 48, 53, 30); text("Open", 960, 53, 26, "#1b7a43");
-  text("Can't sign in after changing phones", 48, 158, 40);
-  const rows = [["Customer", "M. Ellison"], ["Phone", null], ["Plan", "Family, yearly"], ["Device", "Tablet, version 9.2"]];
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#eef0f3"; g.fillRect(0, 0, W, 84);
+  text("Ticket 4821", left, 53, 30); text("Open", W - left - 72, 53, 26, "#1b7a43");
+  text(small ? "Can't sign in on new phone" : "Can't sign in after changing phones", left, 158, 40);
   let mark;
-  rows.forEach(([a, b], i) => {
-    const y = 236 + i * 62;
-    text(a, 48, y, px, "#5d6675");
-    if (b) return text(b, 250, y);
+  [["Customer", "M. Ellison"], ["Phone", null], ["Plan", "Family, yearly"]].forEach(([a, b], i) => {
+    const y = 238 + i * 92;
+    text(a, left, y, px, "#5d6675");
+    if (b) return text(b, at, y);
     let s; do s = makeUp("card"); while (!s.startsWith("("));
-    text(s, 250, y);
-    const w = Math.ceil(g.measureText(s).width), box = { x: 250 - 21, y: y - 31, w: w + 42, h: 42 };
+    text(s, at, y);
+    const w = Math.ceil(g.measureText(s).width), box = { x: at - 21, y: y - 31, w: w + 42, h: 42 };
     const d = g.getImageData(box.x, box.y, box.w, box.h), sigma = config.sampleBlur * px;
     for (let k = 0; k < 3; k++) {
       const plane = new Float32Array(box.w * box.h); for (let j = 0; j < plane.length; j++) plane[j] = d.data[4 * j + k];
@@ -170,9 +174,8 @@ function ticket(config) {
     }
     g.putImageData(d, box.x, box.y); mark = box;
   });
-  g.fillStyle = "#f4f6f9"; g.beginPath(); g.roundRect(48, 474, 984, 178, 14); g.fill();
-  text("Hi, I got a new phone and the app won't take my code.", 78, 528);
-  text("Could you call me on the number above? I tried three", 78, 572);
-  text("times and now it says my account is locked.", 78, 616);
+  g.fillStyle = "#f4f6f9"; g.beginPath(); g.roundRect(left, 474, W - 2 * left, 178, 14); g.fill();
+  (small ? ["Hi, I got a new phone and the app", "won't take my code. Could you call", "me on the number above?"]
+    : ["Hi, I got a new phone and the app won't take my code.", "Could you call me on the number above? I tried three", "times and now it says my account is locked."]).forEach((t, i) => text(t, left + (small ? 22 : 30), 528 + 44 * i));
   return { canvas: c, mark };
 }

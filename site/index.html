@@ -33,7 +33,7 @@
   <div class="top">
     <div class="address">
       <h1>Blurred text can still be read</h1>
-      <p>Type a secret and drag the slider. Our AI tries to read it back, right here on your device.</p>
+      <p>For anyone who blurs part of a screenshot before sharing it. Type a secret, drag the slider, and watch our AI read it back on your own device. You can also <a href="#picture">check your own screenshot</a>.</p>
     </div>
     <div class="stamp" id="try-stamp"></div>
   </div>
@@ -47,11 +47,11 @@
 
   <form class="controls" id="try-form">
     <div class="field secret">
-      <label for="secret">Your secret</label>
-      <div class="joined">
-        <input id="secret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <button type="button" class="quiet" id="make-up">Make one up</button>
+      <div class="row">
+        <label for="secret">Your secret</label>
+        <button type="button" class="quiet small" id="make-up">Make one up</button>
       </div>
+      <input id="secret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <p class="hint" id="secret-hint"></p>
     </div>
     <div class="field strength">
@@ -64,6 +64,7 @@
       </div>
       <input id="strength" type="range" aria-label="Strength">
       <div class="ticks" id="ticks"></div>
+      <p class="hint">Each name marks that app's default strength.</p>
     </div>
     <div class="field face">
       <label for="font">Typeface</label>
@@ -85,12 +86,21 @@
   </div>
   <div class="desk">
     <div class="sheet" id="sheet">
+      <p class="hint" id="pic-example">Example ticket with a made-up phone number</p>
       <canvas id="pic-canvas" tabindex="0" role="application" aria-label="Your screenshot. Arrow keys move the box, Shift and arrow keys resize it."></canvas>
     </div>
     <div class="side">
       <div class="stamp" id="pic-stamp"></div>
-      <p class="verdict" id="pic-verdict" role="status"></p>
-      <button class="cover" id="fix">Cover it properly</button>
+      <div class="act" id="act">
+        <p class="verdict" id="pic-verdict" role="status"></p>
+        <button class="cover" id="fix">Cover it properly</button>
+        <div class="after" id="after" hidden>
+          <button class="solid" id="download">Save picture</button>
+          <button class="solid" id="copy">Copy picture</button>
+          <button class="quiet" id="undo">Start over</button>
+        </div>
+      </div>
+      <p class="hint" id="pic-hint"></p>
       <div class="field" id="pic-what">
         <label for="pic-kind">What's under the blur?</label>
         <select id="pic-kind"></select>
@@ -101,12 +111,6 @@
         <label class="pick"><input type="radio" name="shape" value="box"> Fixed-size box, keeps the label on the left</label>
         <p class="hint">Pick the whole line if the text is centered or right-aligned.</p>
       </fieldset>
-      <div class="after" id="after" hidden>
-        <button class="solid" id="download">Download PNG</button>
-        <button class="solid" id="copy">Copy picture</button>
-        <button class="quiet" id="undo">Start over</button>
-      </div>
-      <p class="hint" id="pic-hint"></p>
     </div>
   </div>
 </section>
@@ -145,7 +149,7 @@
 
 <footer class="bar">
   <p id="requests" role="status">Everything runs on your device.</p>
-  <p><a href="licenses/">Fonts and licenses</a></p>
+  <p><a id="source" hidden>Source on GitHub</a> <a href="licenses/">Fonts and licenses</a></p>
 </footer>
 <noscript><p class="noscript">This page runs an AI in your browser, so it needs JavaScript.</p></noscript>
 </body>

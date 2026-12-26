@@ -6,6 +6,7 @@ import { startHow } from "./how.js";
 
 const config = await (await fetch("config.json")).json();
 document.querySelector("[data-name]").textContent = config.name;
+if (config.repo) Object.assign(document.getElementById("source"), { href: config.repo, hidden: false });
 
 const recorded = fetch("thousand.json").then(r => r.ok ? r.json() : null).catch(() => null);
 const ready = (async () => {
@@ -33,6 +34,6 @@ ready.then(() => {
   const mine = () => performance.getEntriesByType("resource").filter(e => e.startTime > since).length;
   setInterval(async () => {
     const n = mine() + await ask("requests");
-    line.textContent = n ? `${n} ${n === 1 ? "file" : "files"} fetched from this site since our AI loaded. Nothing you typed was sent.` : "0 network requests since our AI loaded. Your text and pictures stay on your device.";
+    line.textContent = n ? `${n} ${n === 1 ? "file" : "files"} fetched from this site since our AI loaded. Nothing you typed was sent.` : "Nothing has left your device: 0 network requests since our AI loaded.";
   }, 1500);
 }).catch(() => {});

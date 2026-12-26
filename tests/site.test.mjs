@@ -21,7 +21,7 @@ async function open(hash, { size = { width: 1366, height: 700 }, ...more } = {})
     window.Worker = class extends Real { constructor(...a) { super(...a); this.addEventListener("message", e => crossed.push(e.data)); } };
   });
   await page.goto(`${SITE}/#${hash}`);
-  await page.waitForFunction(id => document.querySelector(`#${id} .tens`), hash === "picture" ? "pic-stamp" : "try-stamp");
+  await page.waitForFunction(id => document.querySelector(`#${id} .status`), hash === "picture" ? "pic-stamp" : "try-stamp");
   return page;
 }
 const idle = page => page.waitForTimeout(500);
@@ -81,7 +81,7 @@ test("the saved picture is one flat cover across the line, with no metadata", as
   const colors = await page.evaluate(async b64 => {
     const img = await createImageBitmap(await (await fetch("data:image/png;base64," + b64).catch(() => null))?.blob() ?? new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]));
     const c = new OffscreenCanvas(img.width, img.height), x = c.getContext("2d"); x.drawImage(img, 0, 0);
-    const d = x.getImageData(0, 288, img.width, 10).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d.slice(i, i + 3).join()); return [...s];
+    const d = x.getImageData(0, 315, img.width, 10).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d.slice(i, i + 3).join()); return [...s];
   }, file.toString("base64"));
   assert.deepEqual(colors, ["27,42,92"]);
 });
@@ -104,12 +104,13 @@ test("the main path works from the keyboard", async () => {
   await page.focus("#secret"); await page.keyboard.press("Enter");
   await until(page, "#try-verdict", "same cover");
   await page.goto(`${SITE}/#picture`); await idle(page); await page.focus("#pic-canvas");
-  await page.keyboard.press("Shift+ArrowRight"); await idle(page); assert.match(await text(page, "#pic-stamp"), /left|ruled/);
+  await page.keyboard.press("Shift+ArrowRight"); await idle(page); assert.match(await text(page, "#pic-stamp"), /guess|Not pinned/);
 });
 
 test("odd input gets a clear message", async () => {
   const page = await open("try"); await idle(page);
   await page.fill("#secret", ""); assert.match(await text(page, "#secret-hint"), /Type something/); assert.ok(await page.isDisabled("#cover-it"));
+  await idle(page); assert.equal(await text(page, "#try-verdict"), ""); assert.equal(await page.locator("#try-reading b").count(), 0);
   await page.fill("#secret", "día"); assert.match(await text(page, "#secret-hint"), /letters, digits/);
   await page.fill("#secret", "x"); await idle(page); assert.deepEqual(page.said, []);
   await page.evaluate(() => { location.hash = "picture"; }); await idle(page);
@@ -205,9 +206,9 @@ test("on a busy background it refuses to say covered", async () => {
 
 test("a dot or a wrong kind of secret isn't called readable", async () => {
   const page = await open("picture"); await until(page, "#pic-verdict", "This can be read");
-  await openBlurred(page, { text: ".", sigma: 0, box: { x: 100, y: 240, w: 60, h: 42 } }); await until(page, "#pic-verdict", "nothing in this box");
+  await openBlurred(page, { text: ".", sigma: 0, box: { x: 100, y: 240, w: 60, h: 42 } }); await until(page, "#pic-verdict", "found nothing it can check");
   await page.selectOption("#pic-kind", "card");
-  await openBlurred(page, { text: "Mara Ellison", sigma: 0.15 }); await page.selectOption("#pic-kind", "phone"); await until(page, "#pic-verdict", "doesn't look like a phone number");
+  await openBlurred(page, { text: "Mara Ellison", sigma: 0.15 }); await page.selectOption("#pic-kind", "phone"); await until(page, "#pic-verdict", "couldn't match this to a phone number");
   await page.selectOption("#pic-kind", "name"); await until(page, "#pic-verdict", "This can be read");
 });
 
@@ -240,7 +241,7 @@ test("see-through pictures and colored text are measured, and a red button isn't
   const page = await open("picture");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); await until(page, "#pic-verdict", "This can be read");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); await until(page, "#pic-verdict", "This can be read");
-  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /doesn't look like|couldn't pin/);
+  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /couldn't match|doesn't make blur safe/);
 });
 
 test("the shipped files offer no reader to call", async () => {
@@ -260,9 +261,9 @@ test("on a phone, swiping up over a tall picture scrolls, and swiping across mar
   await swipe(b.x + b.width / 2, b.y + b.height - 20, b.x + b.width / 2, b.y - 60);
   assert.ok(await page.evaluate(() => scrollY) > 60);
   await page.evaluate(() => scrollTo(0, 0)); b = await page.locator("#pic-canvas").boundingBox();
-  const at = (x, y) => [b.x + x * b.width / 1080, b.y + y * b.height / 700];
+  const at = (x, y) => [b.x + x * b.width / 640, b.y + y * b.height / 680];
   await page.evaluate(() => { document.querySelector("#pic-verdict").textContent = ""; });
-  await swipe(...at(215, 290), ...at(520, 292));
+  await swipe(...at(170, 318), ...at(420, 320));
   assert.match(await text(page, "#pic-verdict"), /This can be read/);
 });
 
