@@ -302,6 +302,35 @@ function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightE
   const outside = step => step < 0 ? (parted[-1] ? ends[-1] : top - 1) : (parted[1] ? ends[1] : bottom);   // the clean row next to the text or the cover
   const fit = () => { if (sure) { top = Math.max(0, middle - edge(-1)); bottom = Math.min(H, middle + edge(1) + 1); } };
 
+  // A box of one size still moves with text that is centered or lined up on the right, and its place then shows the
+  // length. Look for other lines that start where this one does. Without them, only the whole line is safe.
+  function startsLikeOthers() {
+    const strong = (x, y) => x >= 0 && x < W && apart(x, y, rowColor(y)) > NEIGHBOR;
+    const a = Math.max(0, middle - Math.round(em / 2)), b = Math.min(H, middle + Math.round(em / 2));
+    const column = x => { let s = 0; for (let y = a; y < b; y++) s += apart(x, y, rowColor(y)); return s; };
+    const ink = []; for (let x = from; x < to; x++) ink.push(column(x));
+    const half = [...ink].sort((p, q) => q - p)[ink.length >> 2] * 0.4;
+    let left = from + ink.findIndex(v => v >= half); const right = from + ink.findLastIndex(v => v >= half);
+    // With a label on the left, the label is what has to line up.
+    for (let x = from - 1, gap = 0; x >= 0 && gap < 2 * em; x--) { let any = false; for (let y = a; y < b && !any; y++) any = strong(x, y); if (any) { left = x; gap = 0; } else gap++; }
+    const near = 0.25 * em + 0.3 * spread, clear = 0.4 * em;
+    const at = (x, y, step) => {                  // does something start here, with clear page before it?
+      for (let u = near; u <= near + clear; u++) if (strong(Math.round(x - step * u), y)) return false;
+      for (let u = -near; u <= near; u++) if (strong(Math.round(x + step * u), y)) return true;
+      return false;
+    };
+    let starts = 0, ends = 0, l = 0, r = 0, none = 0;
+    for (let y = 0; y <= H; y++) {
+      const own = y >= top && y < bottom, p = y < H && !own && at(left, y, 1), q = y < H && !own && at(right, y, -1);
+      if (p || q) { l += p; r += q; none = 0; continue; }
+      if (++none < 3 && y < H) continue;
+      const some = 0.2 * em; if (l > some && r <= some) starts++; if (r > some && l <= some) ends++;
+      l = r = 0;
+    }
+    return starts > 2 * ends;
+  }
+
+  let loose = false;
   if (shape === "box" && !wrapped) {
     const cut = inked(Math.max(0, mark.x)), first = cut ? follow(mark.x, -1, 0.2 * em) : mark.x;
     let gap = 0; while (gap < 2 * em && first - gap - 1 >= 0 && !inked(first - gap - 1)) gap++;
@@ -319,7 +348,8 @@ function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightE
       return false;
     };
     spill ||= [start - 1, start, stop - 1, stop].some(u => u >= 0 && u < W && touched(u));
-    if (spill) { x = 0; w = W; fit(); }
+    loose = !spill && !startsLikeOthers();
+    if (spill || loose) { x = 0; w = W; fit(); }
   } else fit();
 
   // A taller shape around the text, such as a long chat bubble, can still show its width.
@@ -347,5 +377,5 @@ function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightE
   const strong = y => { let most = 0; const usual = rowColor(y); for (let u = x; u < x + w; u++) most = Math.max(most, apart(u, y, usual)); return most; };
   let peak = 0; for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) peak = Math.max(peak, strong(y));
   let more = 0; for (let y = top; y < bottom; y++) if ((y < y0 - 0.3 * em || y > y1 + 0.3 * em) && strong(y) > 0.7 * peak) more++;
-  return { x, y: top, w, h: bottom - top, sure, framed, cut, shaped, blank: false, grew: reach > least, more: more > 0.2 * em };
+  return { x, y: top, w, h: bottom - top, sure, framed, cut, shaped, loose, blank: false, grew: reach > least, more: more > 0.2 * em };
 }

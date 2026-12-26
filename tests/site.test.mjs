@@ -104,7 +104,7 @@ test("the main path works from the keyboard", async () => {
   await page.focus("#secret"); await page.keyboard.press("Enter");
   await until(page, "#try-verdict", "same cover");
   await page.goto(`${SITE}/#picture`); await idle(page); await page.focus("#pic-canvas");
-  await page.keyboard.press("Shift+ArrowRight"); await page.waitForFunction(() => /guess|Not pinned/.test(document.querySelector("#pic-stamp").innerText));
+  await page.keyboard.press("Shift+ArrowRight"); await page.waitForFunction(() => /guess|Not read/.test(document.querySelector("#pic-stamp").innerText));
 });
 
 test("odd input gets a clear message", async () => {
@@ -126,7 +126,7 @@ async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall
     if (a.paper) { g.fillStyle = a.paper; g.fillRect(0, 0, a.wide, a.tall); }
     g.font = `${a.px}px "Open Sans"`; const wide = g.measureText(a.words).width;
     if (a.bubble) { g.fillStyle = "#d9e6ff"; g.beginPath(); g.roundRect(102, a.tall / 2 - 10 - a.bubble / 2, wide + 36, a.bubble, 18); g.fill(); }
-    if (a.label) { g.fillStyle = a.ink; g.fillText("Name", 120 - a.label - g.measureText("Name").width, a.tall / 2); }
+    if (a.label) { g.fillStyle = a.ink; for (const [word, y] of [["Name", 0], ["Name", 110]]) g.fillText(word, 120 - a.label - g.measureText("Name").width, a.tall / 2 + y); }
     if (a.rows) { g.fillStyle = a.ink; for (const i of [-2, -1, 1, 2]) g.fillText("Some other words", 120, a.tall / 2 + i * a.rows); }
     g.beginPath(); g.rect(a.label ? 120 - a.label / 2 : 0, 0, a.wide, a.tall); g.clip();
     g.filter = `blur(${a.sigma * a.px}px)`; g.fillStyle = a.ink; g.font = `${a.px}px "Open Sans"`; g.fillText(a.words, 120, a.tall / 2);
@@ -186,6 +186,29 @@ test("a box cover keeps a nearby label whole, and a loose box leaves other rows 
   assert.match(await text(page, "#pic-verdict"), /^Covered/); assert.ok(await page.evaluate(() => { const c = document.querySelector("#pic-canvas"); let n = 0; for (let y = 0; y < c.height; y++) n += c.getContext("2d").getImageData(300, y, 1, 1).data[0] === 27; return n; }) <= 112);
 });
 
+test("text lined up on the right gets one cover for every length, and a box over a table's line takes one row", async () => {
+  const page = await open("picture");
+  const table = secret => page.evaluate(async secret => {
+    const c = new OffscreenCanvas(900, 520), g = c.getContext("2d"); await document.fonts.load('28px "Open Sans"');
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 520); g.fillStyle = "#ccc"; for (let y = 60; y < 520; y += 72) g.fillRect(0, y, 900, 2); g.fillRect(420, 0, 2, 520);
+    g.fillStyle = "#222"; g.font = '28px "Open Sans"'; g.textAlign = "right"; [0, 1, 2, 4, 5].forEach(i => { g.fillText(["$41.00", "$3.28", "Paid", "", "$44.28", "4 May"][i], 860, 108 + 72 * i); });
+    g.textAlign = "left"; for (let i = 0; i < 6; i++) if (i !== 3) g.fillText("Order 48" + i, 450, 108 + 72 * i);
+    g.filter = "blur(7.6px)"; g.fillText("Peggy Joyce", 450, 324); g.textAlign = "right"; g.fillText(secret, 400, 324);
+    return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer()));
+  }, secret);
+  const mark = async (shape, secret, x, y, w, h) => {
+    await page.setInputFiles("#file", { name: "t.png", mimeType: "image/png", buffer: Buffer.from(await table(secret)) }); await idle(page); await page.check(`[name=shape][value=${shape}]`);
+    const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / 900;
+    await page.mouse.move(b.x + x * k, b.y + y * k); await page.mouse.down(); await page.mouse.move(b.x + (x + w) * k, b.y + (y + h) * k, { steps: 5 }); await page.mouse.up(); await idle(page);
+    await page.click("#fix"); assert.match(await verdictOf(page), /^Covered/);
+    return page.evaluate(() => { const c = document.querySelector("#pic-canvas"), d = c.getContext("2d").getImageData(0, 0, 900, 520).data; let a = 900, r = 0, t = 520, l = 0; for (let y = 0; y < 520; y++) for (let x = 0; x < 900; x++) { const i = 4 * (y * 900 + x); if (d[i] === 27 && d[i + 1] === 42 && d[i + 2] === 92) { a = Math.min(a, x); r = Math.max(r, x + 1); t = Math.min(t, y); l = Math.max(l, y + 1); } } return [a, r, t, l]; });
+  };
+  const covers = []; for (const [name, x] of [["Al Yu", 320], ["Peggy Joyce", 230], ["Bartholomew Fitz", 160]]) covers.push(await mark("box", name, x, 290, 410 - x, 46));
+  assert.equal(new Set(covers.map(String)).size, 1, JSON.stringify(covers)); assert.deepEqual(covers[0].slice(0, 2), [0, 900]);
+  const [, , top, bottom] = await mark("line", "Peggy Joyce", 412, 288, 240, 52);
+  assert.ok(bottom - top <= 76, `the cover is ${bottom - top} pixels tall`);
+});
+
 test("a thin or partial box still hides the whole secret", async () => {
   const page = await open("picture"), long = "bartholomew.fitzgerald@example.com";
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.15, box: { y: 246, h: 10 } }); await page.click("#fix");
@@ -241,7 +264,7 @@ test("see-through pictures and colored text are measured, and a red button isn't
   const page = await open("picture");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); await until(page, "#pic-verdict", "This can be read");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); await until(page, "#pic-verdict", "This can be read");
-  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); await page.waitForFunction(() => /couldn't match|doesn't make blur safe/.test(document.querySelector("#pic-verdict").innerText));
+  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); await page.waitForFunction(() => /couldn't match|doesn't make blur safe|Is your box/.test(document.querySelector("#pic-verdict").innerText));
 });
 
 test("the shipped files offer no reader to call", async () => {

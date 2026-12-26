@@ -15,10 +15,28 @@ function planeOf(d, w, box) {
   return planes[range[best] > 1.3 * range[0] ? best : 0];
 }
 
+// Is the text in this box still crisp? Then the box is probably on the wrong line. Blurred text has no steep steps, and
+// pixelated text has them only where one block meets the next.
+function isSharp(plane, w, box) {
+  const x0 = Math.max(0, Math.round(box.x + box.w * 0.1)), x1 = Math.round(box.x + box.w * 0.9), y0 = Math.round(box.y + box.h * 0.2), y1 = Math.round(box.y + box.h * 0.8);
+  let lo = 255, hi = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const v = plane[y * w + x]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (hi - lo < 24) return false;
+  let steep = 0, changes = 0, inked = 0;
+  for (let x = x0 + 1; x < x1; x++) {
+    let step = 0, ink = false;
+    for (let y = y0; y < y1; y++) { step = Math.max(step, Math.abs(plane[y * w + x] - plane[y * w + x - 1])); ink ||= Math.abs(plane[y * w + x] - plane[y0 * w + x0]) > 0.2 * (hi - lo); }
+    if (step > 0.5 * (hi - lo)) steep++;
+    if (step > 0.03 * (hi - lo)) changes++;
+    if (ink) inked++;
+  }
+  return inked > 0 && steep > 0.47 * inked && changes > 0.6 * inked;
+}
+
 export function startPicture(config, ready) {
   const view = $("pic-canvas"), x = view.getContext("2d"), meter = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
   const work = document.createElement("canvas"), wx = work.getContext("2d", { willReadFrequently: true });
-  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading", doubts = [], lossy = false;
+  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading", doubts = [], lossy = false, own = false;
   for (const [k, v] of Object.entries(KINDS)) kind.append(new Option(v.label, k));
 
   const openWords = $("open-hint").textContent, screen = $("picture");
@@ -66,9 +84,11 @@ export function startPicture(config, ready) {
     if (!m.w || !m.h) return;
     const x0 = Math.max(0, m.x - out), y0 = Math.max(0, m.y - out), w = Math.min(work.width, m.x + m.w + out) - x0, h = Math.min(work.height, m.y + m.h + out) - y0;
     const box = { x: m.x - x0, y: m.y - y0, w: m.w, h: m.h };
-    const r = await ask("risk", { gray: planeOf(wx.getImageData(x0, y0, w, h).data, w, box), w, h, box, kind: k });
+    const plane = planeOf(wx.getImageData(x0, y0, w, h).data, w, box);
+    const r = await ask("risk", { gray: plane, w, h, box, kind: k });
     if (m !== mark || covered) return;
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
+    else if (isSharp(plane, w, box)) { stamp.plain(meter); verdict.textContent = "Is your box on the blurred part? Move it there, or cover this text as it is."; }
     else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Is \"What's under the blur?\" set right? Cover it either way.`; }
     else if (stamp.guesses(meter, k, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = "This can be read. Cover it before you send it. Already sent it? Treat it as leaked.";
     else verdict.textContent = "That doesn't make blur safe, so cover it anyway.";
@@ -84,6 +104,7 @@ export function startPicture(config, ready) {
     const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
     const solid = now.every((v, i) => v === (i % 4 === 3 ? 255 : config.cover.color[i % 4]));
     const good = solid && area.sure && !area.framed && !area.cut, inside = d => d.x >= area.x && d.y >= area.y && d.x + d.w <= area.x + area.w && d.y + d.h <= area.y + area.h;
+    const sharp = isSharp(planeOf(original.data, work.width, mark), work.width, mark);
     doubts = doubts.filter(d => !inside(d)); if (!good) doubts.push(area);
     covered = edited = used = true; refresh();
     if (good && doubts.length) {
@@ -93,8 +114,8 @@ export function startPicture(config, ready) {
     } else if (good) {
       stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
-      const why = shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : "";
-      hint.textContent = why + (area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "To be sure nothing shows, this cover takes in the lines next to it too. " : area.grew ? "We made the cover taller so nothing of the text shows. It can hide parts of the lines next to it. " : "") + "Another secret in this picture? Drag a box around it.";
+      const why = shape !== "box" || area.w < work.width ? "" : area.loose ? "Nothing else starts where this text does, so the place of a box could show how long it is. We covered the whole line. " : "The fixed-size box didn't fit here, so we covered the whole line. ";
+      hint.textContent = why + (area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "To be sure nothing shows, this cover takes in the lines next to it too. " : area.grew ? "We made the cover taller so nothing of the text shows. It can hide parts of the lines next to it. " : "") + (sharp ? "The text you covered wasn't blurred. If something blurred still shows, drag a box around that too." : "Another secret in this picture? Drag a box around it.");
     } else {
       stamp.edges(meter);
       verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Start over with a taller box." : "We can't tell if something still shows beside this cover. Look closely, or start over with a taller box.";
@@ -154,12 +175,12 @@ export function startPicture(config, ready) {
   $("copy").onclick = async () => {
     if (forgot()) return;
     try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]); hint.textContent = "Copied. Paste it into your message."; }
-    catch { hint.textContent = "This browser won't copy pictures. Save it instead."; }
+    catch { hint.textContent = "Your browser didn't let us copy the picture. Save it instead."; }
   };
 
   async function open(file) {
     if (!file) return;
-    try { const b = await createImageBitmap(file); lossy = await addsSpeckle(file); load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; }
+    try { const b = await createImageBitmap(file); lossy = await addsSpeckle(file); own = true; load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; }
     catch { $("open-hint").textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
   }
   $("file").onchange = e => { open(e.target.files[0]); e.target.value = ""; };
@@ -172,6 +193,7 @@ export function startPicture(config, ready) {
   new ResizeObserver(draw).observe(sheet);
 
   Promise.all([400, 600].map(w => document.fonts.load(`${w} 28px Archivo`)).concat(document.fonts.load('28px "Open Sans"'))).then(() => {
+    if (own) return;                               // the visitor was faster than the fonts
     const s = ticket(config); load(s.canvas, s.canvas.width, s.canvas.height); mark = s.mark; refresh(); measure();
   });
   ready.then(() => { ai = "ready"; }, () => { ai = "failed"; }).then(() => { refresh(); measure(); });

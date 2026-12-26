@@ -23,6 +23,8 @@ const run = async strength => {
       const wide = g.measureText(text).width, bubble = { "chat bubble": [52, 84], "tall chat bubble": [140, 260] }[scene];
       if (bubble) { g.fillStyle = "#d9e6ff"; g.beginPath(); g.roundRect(X - 18, Y - bubble[0], wide + 36, bubble[1], 18); g.fill(); }
       if (scene === "table with lines") { g.fillStyle = "#ccc"; for (const x of [160, X + 400, 900]) g.fillRect(x, 0, 1, H); for (let y = 5; y < H; y += 60) g.fillRect(0, y, W, 1); }
+      // Another line that starts at the same place, as on most pages. Without one, a box would show the length.
+      const lined = !bubble && scene !== "saved as JPEG"; if (lined) { g.fillStyle = ink; g.fillText("Order 4821", X, 60); }
       const before = g.getImageData(0, 0, W, H).data.slice();
       if (strength) g.filter = `blur(${strength * px}px)`;
       g.fillStyle = ink; g.fillText(text, X, Y); g.filter = "none";
