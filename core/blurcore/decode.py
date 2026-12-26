@@ -11,7 +11,7 @@ strings are at least as likely as a given one (Dell'Amico and Filippone 2015,
 """
 import functools
 import numpy as np, numba as nb
-from .formats import build
+from .formats import STYLES, build, digits, restyle
 from .made_up import CHARSET
 IDX = {c: i for i, c in enumerate(CHARSET)}
 
@@ -153,10 +153,18 @@ def read(scores, kind="any", temp=1.0, n=400, seed=1):
     U = uniforms(seed, n, len(P) + 1)
     out, ln, tot = draw(N, B, acc, eq, ec, et, _first(kind), n, U)
     if tot <= 0: return None
-    Z = L + np.log(tot); seen, inv, cnt = np.unique(out, axis=0, return_inverse=True, return_counts=True); lens = (seen >= 0).sum(1)
-    lp = np.array([logp(P, s, m) for s, m in zip(seen, lens)]) - Z
-    o = np.argsort(-lp); lp, cnt = lp[o], cnt[o]
-    return dict(P=P, Z=Z, lp=lp, cnt=cnt, texts=["".join(CHARSET[c] for c in seen[i][:lens[i]]) for i in o], n=n)
+    Z = L + np.log(tot); seen, cnt = np.unique(out, axis=0, return_counts=True)
+    texts = ["".join(CHARSET[c] for c in s if c >= 0) for s in seen]; score = lambda t: logp(P, np.array([IDX[c] for c in t], np.int32), len(t)) - Z
+    if kind in STYLES:
+        bag = {}
+        for t, c in zip(texts, cnt): bag[digits(t)] = bag.get(digits(t), 0) + c
+        rows = []
+        for d, c in bag.items():
+            v = [score(restyle(d, st)) for st in STYLES[kind]]; j = int(np.argmax(v)); rows.append((restyle(d, STYLES[kind][j]), c, float(np.logaddexp.reduce(v))))
+        texts, cnt, lp = [r[0] for r in rows], np.array([r[1] for r in rows]), np.array([r[2] for r in rows])
+    else: lp = np.array([score(t) for t in texts])
+    o = np.argsort(-lp, kind="stable")
+    return dict(P=P, Z=Z, lp=lp[o], cnt=cnt[o], texts=[texts[i] for i in o], n=n, kind=kind)
 
 def left(r, level):
     """Smallest group of likeliest strings holding `level` of the probability: its size, and its cut-off."""
@@ -164,6 +172,7 @@ def left(r, level):
     return max(1.0, float(np.sum(r["cnt"][:k + 1] * np.exp(-r["lp"][:k + 1])) / r["n"])), r["lp"][k]
 
 def truth(r, text):
-    """log probability of the true text, and the share of probability on likelier strings."""
-    s = np.array([IDX[c] for c in text], np.int32); lp = logp(r["P"], s, len(s)) - r["Z"]
+    """log probability of the true secret, and the share of probability on likelier ones."""
+    same = [restyle(digits(text), st) for st in STYLES[r["kind"]]] if r["kind"] in STYLES else [text]
+    lp = float(np.logaddexp.reduce([logp(r["P"], np.array([IDX[c] for c in t], np.int32), len(t)) for t in same]) - r["Z"])
     return lp, float(np.sum(r["cnt"][r["lp"] > lp + 1e-9]) / r["n"])

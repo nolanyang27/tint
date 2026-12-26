@@ -11,6 +11,12 @@ CLS = {"d": string.digits, "U": string.ascii_uppercase, "l": string.ascii_lowerc
        "e": string.ascii_lowercase + string.digits + "._-", "h": string.ascii_lowercase + string.digits + "-",
        "r": CHARSET[1:], "a": CHARSET}
 
+# The same digits in two writing styles are one secret, so the meter adds their probabilities and counts them once.
+STYLES = {"phone": ["(ddd) ddd-dddd", "ddd-ddd-dddd", "+1 ddd ddd dddd", "ddd.ddd.dddd", "ddd ddd dddd"], "card": ["dddd dddd dddd dddd", "dddd-dddd-dddd-dddd"]}
+def digits(text): return "".join(c for c in text.removeprefix("+1") if c.isdigit())
+def restyle(d, style):
+    it = iter(d); return "".join(next(it) if c == "d" else c for c in style)
+
 class NFA:
     """Tiny builder: states are ints, edges are (from, set of characters or None, to)."""
     def __init__(self): self.n, self.e = 1, []
@@ -57,9 +63,7 @@ class NFA:
 def build(kind):
     n = NFA()
     if kind in ("phone", "card", "code"):
-        T = {"phone": ["(ddd) ddd-dddd", "ddd-ddd-dddd", "+1 ddd ddd dddd", "ddd.ddd.dddd", "ddd ddd dddd"],
-             "card": ["dddd dddd dddd dddd", "dddd-dddd-dddd-dddd"],
-             "code": ["dddddd", "ddd ddd", "XXXX-XXXX", "XXXXXXXX", "XXXX-XXXX-XXXX"]}[kind]
+        T = {**STYLES, "code": ["dddddd", "ddd ddd", "XXXX-XXXX", "XXXXXXXX", "XXXX-XXXX-XXXX"]}[kind]
         return n.compile(n.join([n.tpl(0, t) for t in T]))
     if kind == "name":
         f = n.many(n.one(0, CLS["U"]), CLS["l"], 1); mid = n.lit(n.one(n.lit(f, " "), CLS["U"]), ".")

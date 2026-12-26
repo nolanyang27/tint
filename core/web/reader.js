@@ -75,7 +75,7 @@ function buildMachine(def) { // def: {n, accept:[...], edges:[from, char, to, ..
   }
   const acc = new Uint8Array(def.n); def.accept.forEach(q => acc[q] = 1);
   const live = Array.from({ length: def.n }, () => []); for (let q = 0; q < def.n; q++) for (let c = 0; c < V; c++) if (first[(q * V + c) * 2 + 1]) live[q].push(c);
-  return { n: def.n, eq, ec, et, first, acc, live };
+  return { styles: def.styles?.map(s => [...s].map(c => c === "d" ? -1 : INDEX[c])), n: def.n, eq, ec, et, first, acc, live };
 }
 function softmax(z, T, temp) {
   const K = V + 1, P = new Float64Array(T * K);
@@ -144,11 +144,20 @@ function logp(P, T, s) {
 function posterior(scores, T, M, { temp = 1, n = 400, seed = 1 } = {}) {
   const P = softmax(scores, T, temp), F = forward(P, T, M); if (!F) return null;
   const D = draw(F, T, M, n, seed); if (!D) return null;
-  const Z = F.L + Math.log(D.tot), bag = new Map();
-  for (const s of D.out) { const k = s.join(); const e = bag.get(k); if (e) e.count++; else bag.set(k, { s, count: 1 }); }
-  const list = [...bag.values()]; for (const e of list) e.lp = logp(P, T, e.s) - Z; list.sort((a, b) => b.lp - a.lp);
+  const Z = F.L + Math.log(D.tot), bag = new Map(), styles = M.styles;
+  // The same digits in two writing styles are one secret: add their probabilities, count them once.
+  for (const s of D.out) { const k = styles ? digits(s).join() : s.join(), e = bag.get(k); if (e) e.count++; else bag.set(k, { s, count: 1 }); }
+  const list = [...bag.values()];
+  for (const e of list) {
+    if (!styles) { e.lp = logp(P, T, e.s) - Z; continue; }
+    const d = digits(e.s); let sum = 0, top = -Infinity;
+    for (const st of styles) { let i = 0; const v = st.map(c => c < 0 ? d[i++] : c), p = logp(P, T, v) - Z; sum += Math.exp(p); if (p > top) { top = p; e.s = v; } }
+    e.lp = Math.log(sum);
+  }
+  list.sort((a, b) => b.lp - a.lp);
   return { list, n, P, T, Z };
 }
+const digits = s => (s[0] === INDEX["+"] ? s.slice(2) : s).filter(c => c >= 1 && c <= 10);
 function left(post, level) {
   let cum = 0, sum = 0; for (const e of post.list) { cum += e.count; sum += e.count * Math.exp(-e.lp); if (cum / post.n >= level - 1e-9) break; }
   return Math.max(1, sum / post.n);

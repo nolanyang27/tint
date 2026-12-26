@@ -1,0 +1,10 @@
+torch==2.16.0
+numpy
+pillow
+opencv-python-headless
+numba
+onnx
+onnxruntime
+pytesseract
+matplotlib
+pytest

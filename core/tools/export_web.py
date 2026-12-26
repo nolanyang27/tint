@@ -8,7 +8,7 @@ import numpy as np, onnx, torch, warnings
 from onnx import TensorProto, numpy_helper, helper
 from blurcore.decode import left, machine, read
 from blurcore.evaluate import load
-from blurcore.formats import total, build
+from blurcore.formats import STYLES, total
 from blurcore.made_up import CHARSET, MadeUp
 from blurcore.picture import EM, families, hide, load_font, draw_text, prepare
 a = argparse.ArgumentParser(); a.add_argument("--run", default="v1"); a = a.parse_args(); OUT = ROOT / "web"
@@ -39,7 +39,7 @@ onnx.checker.check_model(g); onnx.save(g, OUT / "reader.onnx")
 F = {}
 for k in ("phone", "card", "code", "name", "email", "address", "random", "any"):
     nxt, acc, eq, ec, et = machine(k)
-    F[k] = dict(n=len(nxt), accept=np.nonzero(acc)[0].tolist(), edges=np.stack([eq, ec, et], 1).ravel().tolist(), total=float(sum(total(k, n) for n in range(1, 35))))
+    F[k] = dict(n=len(nxt), accept=np.nonzero(acc)[0].tolist(), edges=np.stack([eq, ec, et], 1).ravel().tolist(), total=float(sum(total(k, n) for n in range(1, 35))) / len(STYLES.get(k, [1])), **({"styles": STYLES[k]} if k in STYLES else {}))
 (OUT / "formats.json").write_text(json.dumps(F, separators=(",", ":")))
 
 import onnxruntime as ort

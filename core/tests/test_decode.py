@@ -30,3 +30,9 @@ def test_names_and_fonts_do_not_cross_splits():
     for x, y in ((a, b), (a, c), (b, c)): assert not set(x.first + x.last + x.words) & set(y.first + y.last + y.words)
     f = [set(d["family"] for d in families(*s)) for s in (("train15", "trainmore"), ("dev",), ("test",))]
     assert not f[0] & f[1] and not f[0] & f[2] and not f[1] & f[2]
+
+def test_two_styles_of_one_number_count_once():
+    a, b = "415-555-0137", "415 555 0137"; z = np.full((24, 1 + F.V), -9.0)      # a picture that fits both styles equally well
+    for i, (x, y) in enumerate(zip(a, b)): z[2 * i, 1 + D.IDX[x]] = z[2 * i, 1 + D.IDX[y]] = 9; z[2 * i + 1, 0] = 9
+    r = D.read(z, "phone"); assert D.left(r, .9)[0] < 1.01 and len({F.digits(t) for t in r["texts"]}) == len(r["texts"])
+    assert D.truth(r, "(415) 555-0137")[1] == 0
