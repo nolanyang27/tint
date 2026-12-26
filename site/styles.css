@@ -151,11 +151,17 @@ h1:focus { outline: none; }
 #dots-low { margin: 12px 0 0; color: var(--marker); font-weight: 600; }
 .thousand #dots-note { margin: 12px 0 0; color: #d3dcf4; font-size: 16px; }
 .thousand :focus-visible { outline-color: var(--marker); }
-#results dl { display: grid; gap: 22px; margin: 18px 0 0; }
 #results:not(:empty) { margin-top: 46px; }
-#results dl > div { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: baseline; }
-#results dt { font-weight: 760; font-size: 40px; letter-spacing: -.02em; line-height: 1; }
-#results dd { margin: 0; max-width: 60ch; }
+#results p { max-width: 64ch; margin: 0 0 18px; }
+#results table { width: 100%; border-collapse: collapse; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 6px; }
+#results th, #results td { text-align: left; padding: 12px 18px; vertical-align: top; }
+#results tbody tr { border-top: 1px solid var(--edge); }
+#results thead th { font-weight: 600; color: var(--soft); font-size: 16px; }
+#results tbody th { font-weight: 600; }
+#results td { width: 32%; }
+#results td b { font-size: 22px; font-variant-numeric: tabular-nums; }
+#results small { display: block; color: var(--soft); font-size: 14.5px; font-weight: 400; }
+.share { display: block; height: 10px; margin: 6px 0 4px; border-radius: 2px; background: linear-gradient(90deg, var(--marker) var(--share), var(--face) 0); box-shadow: inset 0 0 0 1px var(--edge); }
 .lengths { margin-top: 44px; }
 .lengths > p { max-width: 64ch; margin: 0 0 22px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
@@ -190,7 +196,6 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .controls .cover { order: 1; width: 100%; }
   .controls .face { order: 2; }
   .dots-row { flex-wrap: wrap; }
-  #results dl > div { grid-template-columns: 1fr; gap: 6px; }
   .side { position: static; }
   /* the answer and the next step stay in reach while a tall screenshot scrolls */
   .act.reach { position: fixed; inset: auto 0 0; z-index: 5; padding: 12px 18px 14px; background: var(--paper); box-shadow: 0 -4px 24px rgb(20 32 70 / .35); }
@@ -198,6 +203,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .act .after { grid-template-columns: repeat(3, 1fr); }
   .act .after button { padding: 0 4px; font-size: 15px; white-space: normal; }
   body:has(#picture:not([hidden]) .reach) footer { padding-bottom: 170px; }
+  #results th, #results td { padding: 10px; }
   .desk, .pair, .steps li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 375px) { header .brand { display: none; } }

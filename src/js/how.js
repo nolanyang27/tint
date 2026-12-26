@@ -56,9 +56,17 @@ function boxes() {
   $("fixed").replaceChildren(...names.map(() => el("div", {}, "Name:", el("i"))));
 }
 
-function results(config) {
-  if (!config.results.length) return;
-  $("results").replaceChildren(el("h2", { textContent: "What we measured" }), el("dl", {}, ...config.results.map(r => el("div", {}, el("dt", { textContent: r.value }), el("dd", { textContent: r.covers })))));
+// rows: { test, strength, right, low, high, before, n }, all out of 100 except n
+function results({ results }) {
+  if (!results.rows.length) return;
+  const cell = (r, share, extra) => el("td", {}, el("i", { className: "share", style: `--share: ${share}%` }), el("b", { textContent: `${share}%` }), extra ? el("small", { textContent: extra }) : "");
+  $("results").replaceChildren(
+    el("h2", { textContent: "How often it reads the whole secret" }), el("p", { textContent: results.note }),
+    el("table", {},
+      el("thead", {}, el("tr", {}, ...["How it was hidden", "Our AI now", "Version 1"].map(t => el("th", { scope: "col", textContent: t })))),
+      el("tbody", {}, ...results.rows.map(r => el("tr", {},
+        el("th", { scope: "row" }, `${r.test} ${Math.round(r.strength * 100)}%`, el("small", { textContent: r.where ?? "" })),
+        cell(r, r.right, `${r.low} to ${r.high}%, ${r.n} secrets`), cell(r, r.before))))));
 }
 
 // 1,000 made-up secrets, recorded with this same reader by tools/thousand.mjs.
