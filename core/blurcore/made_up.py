@@ -68,6 +68,13 @@ class MadeUp:
         s = r.choice([" ", " ", "-", ""]).join(ws)
         s = r.choice([s, s, s.capitalize(), s.title(), s.upper()])
         return s + r.choice(["", "", "!", str(r.randrange(100)), "?", f": {r.randrange(10000)}", f" ${r.randrange(1000)}"])
+    def password(self):
+        """Made-up short passwords, matched in length and character mix to the list Garske and Noack used
+        (mean 6.7 characters, range 3-16, 72% letters only, 20% digits only). Never the list itself."""
+        r = self.r; u = r.random(); short = [w.lower() for w in self.words + self.first + self.last if 4 <= len(w) <= 9]
+        if u < .72: return r.choice(short)
+        if u < .92: return "".join(r.choice(string.digits) for _ in range(r.choice([4, 6, 6, 6, 7, 8, 8])))
+        return r.choice([w for w in short if len(w) <= 6]) + str(r.randrange(1, 100))
     def draw(self, kind=None):
         kind = kind or self.r.choices(KINDS, [12, 10, 12, 18, 14, 12, 14, 8])[0]
         while True:

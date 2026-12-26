@@ -50,15 +50,24 @@ def work(a):
     lp, ab = truth(r, text); return dict(best=r["texts"][0], left=left(r, .9)[0], lp=lp, above=ab)
 
 def decode_all(items, pool, temp=1.0, n=300):
-    for t, r in zip(items, pool.map(work, [(t["z"], t["kind"] if t["kind"] != "phrase" else "any", t["text"], temp, n) for t in items], chunksize=8)): t.update(r)
+    for t, r in zip(items, pool.map(work, [(t["z"], t["kind"] if t["kind"] not in ("phrase", "password") else "any", t["text"], temp, n) for t in items], chunksize=8)): t.update(r)
     return items
 
+def matched(model, split, n, pool):
+    """Garske and Noack 2022, table 1, as closely as we can: 22 px text, block average, short passwords.
+    They trained and tested on Arial. Here the fonts were never seen, which is harder."""
+    theirs = {4: 65.63, 6: 78.90, 8: 97.66}
+    for b in (4, 6, 8):
+        it = decode_all(scores(model, pictures(split, "blocks", b / 22, n, seed=31, kinds=["password"], size=22)), pool); ok = [t["best"] == t["text"] for t in it]; lo, hi = wilson(sum(ok), n)
+        print(f"22 px text, {b}x{b} blocks, n={n}: whole texts wrong {1 - np.mean(ok):.1%} [{1 - hi:.0%}-{1 - lo:.0%}], theirs {theirs[b]}%  | character error {np.mean([edit(t['best'], t['text']) / len(t['text']) for t in it]):.1%}", flush=True)
+
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
+    a = argparse.ArgumentParser(); a.add_argument("--matched", action="store_true"); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
     a.add_argument("--hard", action="store_true"); a.add_argument("--jpeg", type=int); a.add_argument("--open-final-set", action="store_true"); a = a.parse_args()
     if a.split == "test" and not a.open_final_set: raise SystemExit("The final set is locked.")
     torch.set_num_threads(a.threads); model = load(a.run); rows = []
     with mp.get_context("fork").Pool(a.threads) as pool:
+        if a.matched: return matched(model, a.split, a.n, pool)
         print(f"run={a.run} split={a.split} n={a.n} per row  fonts={[f['family'] for f in families(a.split)]}")
         print("hide    share  no-rule  with-format [95% range]  char-err | " + " ".join(f"{k[:6]:>6}" for k in K1_KINDS) + " | by font")
         for hk, st, size in [(*g, None) for g in GRID] + REAL:
