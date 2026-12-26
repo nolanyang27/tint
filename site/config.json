@@ -99,7 +99,7 @@
     "widthEm": 24
   },
   "results": {
-    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on, though we did use them to check progress. The serif one is much harder: 31% at blur 29%. In a smaller test of 560, saving as a JPEG brought blur 29% down to 52%. Where our AI reads 0%, the picture still holds clues, so it isn't safe.",
+    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on. We did use them to check progress. Three are sans-serif. The serif one is much harder: 31% at blur 29%. Saving as a JPEG makes it harder too. Where our AI reads 0%, the picture still holds clues, so it isn't safe.",
     "rows": [
       {
         "test": "Blur",

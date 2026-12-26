@@ -29,7 +29,7 @@ const run = async strength => {
       if (scene === "saved as JPEG") g.drawImage(await createImageBitmap(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 })), 0, 0);
       const picture = g.getImageData(0, 0, W, H), d = picture.data;
       const mark = loose ? { x: X - 14, y: Y - 32, w: Math.ceil(wide + 28), h: 42 } : { x: X - 2, y: Y - 22, w: Math.ceil(wide + 4), h: 28 };
-      const a = coverArea(picture, mark, { ...cover, shape });
+      const a = coverArea(picture, mark, { ...cover, shape, lossy: scene === "saved as JPEG" });
       // Around a bubble even the bubble's own edge counts as a trace, since its width gives the length away.
       const clean = i => bubble || scene === "saved as JPEG" ? 255 : before[i], slack = scene === "saved as JPEG" ? 1 : 0;
       let traces = 0;
@@ -47,6 +47,28 @@ const run = async strength => {
 };
 const all = [];
 for (let i = 0; i < strengths.length; i += 4) all.push(...(await Promise.all(strengths.slice(i, i + 4).map(run))).flat());
+
+// Ordinary pages: a blurred line with sharp lines above and below. How many of those stay whole?
+const gaps = [1.3, 1.5, 1.8, 2.4], blurs = [0.15, 0.29, 0.54, 0.75];
+const page = await browser.newPage();
+await page.route("**/_src/**", r => r.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("../src/" + r.request().url().split("/_src/")[1], import.meta.url)) }));
+await page.goto(site + "/licenses/archivo-OFL.txt");
+const lines = await page.evaluate(async ({ gaps, blurs }) => {
+  const { coverArea } = await import("/_src/js/cover.js"), cover = (await (await fetch("/config.json")).json()).cover;
+  document.fonts.add(await new FontFace("Sample", "url(/fonts/open-sans.woff2)").load());
+  const W = 900, H = 420, X = 60, Y = 210, px = 28, out = [], g = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
+  for (const blur of blurs) for (const gap of gaps) for (const shape of ["line", "box"]) for (const text of ["Al Yu", "Peggy Joyce", "Mara Ellison", "Bartholomew Fitzgerald", "(415) 555-0137"]) {
+    const step = Math.round(gap * px); g.filter = "none"; g.font = `${px}px Sample`; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#1c2330";
+    const wide = g.measureText(text).width; g.fillText("Order 2291, paid in full", X, Y - step); g.fillText("Shipped to the front desk", X, Y + step);
+    // Tools blur a box, not a line of loose ink, so the glow stops at the edge of the box that was dragged.
+    const box = { x: X - 8, y: Y - 26, w: Math.ceil(wide + 16), h: 36 };
+    g.save(); g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip(); g.filter = `blur(${blur * px}px)`; g.fillText(text, X, Y); g.restore();
+    const a = coverArea(g.getImageData(0, 0, W, H), box, { ...cover, shape });
+    if (!a.sure || a.framed || a.cut || a.blank) continue;
+    for (const at of [Y - step, Y + step]) out.push({ blur, gap, kept: a.y >= at + 7 || a.y + a.h <= at - 22 });
+  }
+  return out;
+}, { gaps, blurs });
 await browser.close();
 const says = all.filter(r => r.says), bad = says.filter(r => r.traces), names = [...new Set(all.map(r => r.scene))];
 const cell = (scene, strength) => { const a = all.filter(r => r.scene === scene && r.strength === strength), s = a.filter(r => r.says); return `${s.length} / ${s.filter(r => r.traces).length}`; };
@@ -60,6 +82,15 @@ Written by \`tools/covers.mjs\`. It draws five made-up secrets on seven backgrou
 Each cell is how often the site said "Covered", out of 20, and how many of those had traces. Blur is sigma over font size.
 
 ${table}
+
+## Does it hide the lines next to it?
+
+The same five secrets, each blurred in a box, with sharp lines of text above and below. Each cell is how many of those lines stayed whole after a "Covered" result. Spacing is the distance between lines over font size. If a tool blurs several lines at once, their blur runs together. Then the cover takes in the next line too, and the site says so.
+
+| Line spacing | ${blurs.map(b => `Blur ${b}`).join(" | ")} |
+|---|${blurs.map(() => "---").join("|")}|
+${gaps.map(gap => `| ${gap} | ${blurs.map(b => { const l = lines.filter(r => r.gap === gap && r.blur === b); return `${l.filter(r => r.kept).length} of ${l.length}`; }).join(" | ")} |`).join("\n")}
 `);
+console.log(lines.filter(r => r.kept).length, "of", lines.length, "lines next to the cover kept");
 console.log(all.length, "pictures,", says.length, "called covered,", bad.length, "with traces");
 for (const r of bad.slice(0, 5)) console.log(r);

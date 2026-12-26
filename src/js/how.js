@@ -76,7 +76,7 @@ async function thousand(recorded, start) {
   const c = $("dots"), x = c.getContext("2d"), slider = $("dots-strength");
   let hide = "gauss";
   box.hidden = false;
-  $("dots-note").textContent = `Recorded run: ${data.n.toLocaleString("en-US")} made-up phone numbers in ${data.fonts.join(", ")}, read by the same AI that runs on this page.`;
+  $("dots-note").textContent = `Recorded run: ${data.n.toLocaleString("en-US")} made-up phone numbers in ${data.fonts.join(", ")}, read by the same AI that runs on this page. The type is 32 pixels, normal text on a sharp screen, and the AI was told to expect a phone number. The table below mixes kinds of secrets and sizes, so its scores differ.`;
   function draw() {
     const k = +slider.value, bits = data[hide], cols = innerWidth < 760 ? 25 : 50, rowsN = Math.ceil(data.n / cols), size = 24;
     c.width = cols * size; c.height = rowsN * size;

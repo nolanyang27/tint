@@ -72,7 +72,9 @@ export function startTry(config, ready) {
     // Digits are counted alone when the rest is only punctuation, and each one has to be in its place.
     const digits = !/\p{L}/u.test(truth), plain = s => s.replace(digits ? /\D/g : /\s/g, ""), a = plain(truth), b = plain(r.best), n = Math.max(a.length, b.length);
     const right = a.length === b.length ? [...a].filter((c, i) => c === b[i]).length : lcs(a, b);
-    if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "characters"}. Fuller yellow means surer.`;
+    if (n && right === n && !digits) return "Our AI got every character right, but not the spacing.";
+    if (n && right === n) return "Our AI got every digit right, but not the punctuation.";
+    if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "characters"}. The more yellow a letter has, the surer it is.`;
     return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : "Our AI can't read this one. A stronger attack might.";
   }
 

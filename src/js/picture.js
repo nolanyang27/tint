@@ -18,7 +18,7 @@ function planeOf(d, w, box) {
 export function startPicture(config, ready) {
   const view = $("pic-canvas"), x = view.getContext("2d"), meter = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
   const work = document.createElement("canvas"), wx = work.getContext("2d", { willReadFrequently: true });
-  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading", doubts = [];
+  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading", doubts = [], lossy = false;
   for (const [k, v] of Object.entries(KINDS)) kind.append(new Option(v.label, k));
 
   const openWords = $("open-hint").textContent, screen = $("picture");
@@ -69,7 +69,7 @@ export function startPicture(config, ready) {
     const r = await ask("risk", { gray: planeOf(wx.getImageData(x0, y0, w, h).data, w, box), w, h, box, kind: k });
     if (m !== mark || covered) return;
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
-    else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Try a tighter box, and cover it either way.`; }
+    else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Is \"What's under the blur?\" set right? Cover it either way.`; }
     else if (stamp.guesses(meter, k, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = "This can be read. Cover it before you send it. Already sent it? Treat it as leaked.";
     else verdict.textContent = "That doesn't make blur safe, so cover it anyway.";
   });
@@ -78,7 +78,7 @@ export function startPicture(config, ready) {
   function fix() {
     const k = kind.value, shape = document.querySelector("[name=shape]:checked").value;
     // Always measured on the picture as it was opened. An earlier cover's flat color would look like clean background.
-    const area = coverArea(original, mark, { ...config.cover, shape });
+    const area = coverArea(original, mark, { ...config.cover, shape, lossy });
     if (area.blank) { stamp.wait(meter, "Drag the box around the blurred part"); verdict.textContent = "There's nothing in this box, so there's nothing to cover."; return; }
     wx.fillStyle = `rgb(${config.cover.color})`; wx.fillRect(area.x, area.y, area.w, area.h);
     const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
@@ -93,10 +93,10 @@ export function startPicture(config, ready) {
     } else if (good) {
       stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
-      hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
+      hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "Its blur runs into the lines next to it, so the cover takes those in too. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
       stamp.edges(meter);
-      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Drag a taller box and cover it again." : "We can't tell if something still shows beside this cover. Look closely, or drag a taller box.";
+      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Start over with a taller box." : "We can't tell if something still shows beside this cover. Look closely, or start over with a taller box.";
       hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : area.cut ? "" : "On a photo or a busy background we can't tell text from picture.";
     }
     $("download").focus({ preventScroll: true });
@@ -158,7 +158,7 @@ export function startPicture(config, ready) {
 
   async function open(file) {
     if (!file) return;
-    try { const b = await createImageBitmap(file); load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; }
+    try { const b = await createImageBitmap(file); lossy = await addsSpeckle(file); load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; }
     catch { $("open-hint").textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
   }
   $("file").onchange = e => { open(e.target.files[0]); e.target.value = ""; };
@@ -175,6 +175,12 @@ export function startPicture(config, ready) {
   });
   ready.then(() => { ai = "ready"; }, () => { ai = "failed"; }).then(() => { refresh(); measure(); });
   return { shown: draw };
+}
+
+// JPEG and most WebP files change pixels a little when they're saved. The first bytes say which kind a file is.
+async function addsSpeckle(file) {
+  const b = new Uint8Array(await file.slice(0, 16).arrayBuffer()), word = i => String.fromCharCode(...b.slice(i, i + 4));
+  return b[0] === 0xff && b[1] === 0xd8 || word(8) === "WEBP" && word(12) !== "VP8L";
 }
 
 // A made-up support ticket with a made-up phone number, blurred the way a screenshot tool would do it.

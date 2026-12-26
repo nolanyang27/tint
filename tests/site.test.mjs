@@ -345,6 +345,15 @@ test("a cover never ends partway through the next line", async () => {
   }
 });
 
+test("the lines above and below stay readable when a clean gap parts them from the text", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 1000 } });
+  for (const shape of ["line", "box"]) for (const gap of [64, 90]) {
+    const drag = await openTwo(page, { gap }); await page.check(`[name=shape][value=${shape}]`);
+    await drag(246, 176, 200, 32); await page.click("#fix"); assert.match(await verdictOf(page), /^Covered/);
+    const { odd } = await traces(page, [255, 255, 255]); assert.ok(odd > 4000, `${shape}, ${gap} px apart: the next line was hidden too`);
+  }
+});
+
 test("the picture stays still while a box is drawn, even at the bottom of the page", async () => {
   const page = await open("picture", { size: { width: 1366, height: 700 } }); await until(page, "#pic-verdict", "This can be read");
   await page.evaluate(() => scrollTo(0, 1e6)); const top = () => page.evaluate(() => document.querySelector("#pic-canvas").getBoundingClientRect().top);

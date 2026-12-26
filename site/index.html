@@ -33,7 +33,8 @@
   <div class="top">
     <div class="address">
       <h1 tabindex="-1">Blurred text can still be read</h1>
-      <p>For anyone who blurs screenshots before sharing them. Type a secret and see how many guesses our AI needs to read it back. Then cover it, length and all, or <a href="#picture">check your own screenshot</a>. Nothing leaves your device.</p>
+      <p>For anyone who blurs screenshots before sharing them. Type a secret and see how many guesses our AI needs to read it back. Then cover it so that nothing shows, not even how long it was. Nothing leaves your device.</p>
+      <a class="solid own" href="#picture">Check your own screenshot</a>
     </div>
     <div class="stamp" id="try-stamp"></div>
   </div>
@@ -67,7 +68,7 @@
       </div>
       <input id="strength" type="range" aria-label="Strength">
       <div class="ticks" id="ticks"></div>
-      <p class="hint">The names mark where those apps start, and 2x means a sharp screen. Only a solid cover of one fixed size is safe.</p>
+      <p class="hint">The names are screenshot apps, set at the blur each one starts with. 2x means a sharp screen. Even where our AI fails, only a solid cover of one fixed size is safe.</p>
     </div>
     <div class="field face">
       <label for="font">Typeface</label>
@@ -112,7 +113,7 @@
         <legend>Cover</legend>
         <label class="pick"><input type="radio" name="shape" value="line" checked> The whole line</label>
         <label class="pick"><input type="radio" name="shape" value="box"> A box of one fixed size. It keeps the label on its left</label>
-        <p class="hint">Pick the whole line if the text is centered or right-aligned.</p>
+        <p class="hint">Pick the whole line if the text is long, centered or right-aligned.</p>
       </fieldset>
     </div>
   </div>
@@ -125,11 +126,11 @@
   </div>
   <ol class="steps" id="steps"></ol>
   <div class="thousand" id="thousand" hidden>
-    <h2>One thousand secrets, one slider</h2>
+    <h2>One thousand phone numbers, one slider</h2>
     <p class="tally" id="dots-count" role="status"></p>
-    <canvas id="dots" role="img" aria-label="One dot per secret. A yellow dot is a secret the AI read exactly."></canvas>
+    <canvas id="dots" role="img" aria-label="One dot per phone number. A yellow dot is one the AI read exactly."></canvas>
     <div class="dots-row">
-      <div class="switch" role="radiogroup" aria-label="How the secrets are hidden">
+      <div class="switch" role="radiogroup" aria-label="How the numbers are hidden">
         <label><input type="radio" name="dots-hide" value="gauss" checked><span>Blur</span></label>
         <label><input type="radio" name="dots-hide" value="blocks"><span>Pixelate</span></label>
       </div>

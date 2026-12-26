@@ -84,6 +84,8 @@ button, .file { font: inherit; font-weight: 600; cursor: pointer; border-radius:
 #show:hover { background: #dbe3f2; }
 .solid { background: var(--ink); color: #fff; }
 .solid:hover { background: #27345f; }
+.own { display: inline-flex; align-items: center; min-height: 42px; margin-top: 14px; padding: 0 18px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 16px; }
+.address a.own { color: #fff; }
 .cover { background: var(--press); color: #fff; font-size: 19px; min-height: 56px; padding: 0 26px; white-space: nowrap; }
 .cover:hover { background: #b31b2e; }
 .cover.off { background: var(--ink); }
