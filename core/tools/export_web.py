@@ -24,7 +24,7 @@ def fold(m):   # merge each normalisation layer into the convolution before it
             if isinstance(m._modules[x], torch.nn.Conv2d) and isinstance(m._modules[y], torch.nn.BatchNorm2d):
                 m._modules[x] = torch.nn.utils.fusion.fuse_conv_bn_eval(m._modules[x], m._modules[y]); m._modules[y] = torch.nn.Identity()
     return m
-model = fold(load(a.run)); tmp = "/tmp/reader32.onnx"; warnings.filterwarnings("ignore")
+raw = load(a.run); model_info = dict(weights=sum(p.numel() for n, p in raw.named_parameters() if not n.startswith("mid.")), attention_layers=len(raw.look)); model = fold(raw); tmp = "/tmp/reader32.onnx"; warnings.filterwarnings("ignore")
 torch.onnx.export(Named(model), (torch.zeros(1, 1, 24, 160),), tmp, input_names=["strip"], output_names=["scores"], dynamic_axes={"strip": {3: "W"}, "scores": {1: "T"}}, opset_version=17, dynamo=False)
 g = onnx.load(tmp); keep, casts = [], []
 for t in g.graph.initializer:              # store weights as 8-bit, one scale per output channel; compute in 32-bit
@@ -58,5 +58,6 @@ for i, (kind, hk, st) in enumerate([("phone", "gauss", .2), ("card", "blocks", .
     cases.append(dict(text=text, kind=kind, hide=hk, strength=st, fontPx=size, ox=ox, oy=oy, w=clean.shape[1], h=clean.shape[0], clean=clean.astype(int).ravel().tolist(), hidden=hid.astype(int).ravel().tolist(),
         strip=np.round(strip, 5).ravel().tolist(), scores=[round(float(v), 4) for v in z.ravel()], T=len(z), best=r["texts"][0], left90=left(r, .9)[0], torch_gap=float(np.abs(z - zt).max())))
 (OUT / "sample.json").write_text(json.dumps(cases, separators=(",", ":")))
+(OUT / "version.json").write_text(json.dumps(dict(version=a.run, **model_info)))
 print("reader.onnx %.2f MB" % ((OUT / "reader.onnx").stat().st_size / 1e6), "| torch vs onnx max gap", max(c["torch_gap"] for c in cases))
 for c in cases: print(c["kind"], c["hide"], c["strength"], repr(c["text"]), "->", repr(c["best"]), "left", round(c["left90"], 1))

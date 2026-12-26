@@ -61,13 +61,21 @@ def matched(model, split, n, pool):
         it = decode_all(scores(model, pictures(split, "blocks", b / 22, n, seed=31, kinds=["password"], size=22)), pool); ok = [t["best"] == t["text"] for t in it]; lo, hi = wilson(sum(ok), n)
         print(f"22 px text, {b}x{b} blocks, n={n}: whole texts wrong {1 - np.mean(ok):.1%} [{1 - hi:.0%}-{1 - lo:.0%}], theirs {theirs[b]}%  | character error {np.mean([edit(t['best'], t['text']) / len(t['text']) for t in it]):.1%}", flush=True)
 
+def opening(model, split, n, pool):
+    """How strong can a blur be and still be read nearly every time? Finer steps, short secrets, 32 px."""
+    for hk, grid in (("gauss", np.arange(.12, .311, .02)), ("blocks", np.arange(.12, .311, .02))):
+        for st in grid:
+            it = decode_all(scores(model, pictures(split, hk, float(st), n, seed=41, kinds=["phone", "name", "code", "email"], size=32)), pool); ok = np.array([t["best"] == t["text"] for t in it])
+            print(f"{hk:7}{st:.2f}  all {ok.mean():4.0%}  " + "  ".join(f"{k} {np.mean([o for o, t in zip(ok, it) if t['kind'] == k]):4.0%}" for k in ("phone", "name", "code", "email")) + f"  (n={n})", flush=True)
+
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("--matched", action="store_true"); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
+    a = argparse.ArgumentParser(); a.add_argument("--opening", action="store_true"); a.add_argument("--matched", action="store_true"); a.add_argument("--run", default="v1"); a.add_argument("--split", default="dev"); a.add_argument("--n", type=int, default=280); a.add_argument("--threads", type=int, default=2)
     a.add_argument("--hard", action="store_true"); a.add_argument("--jpeg", type=int); a.add_argument("--open-final-set", action="store_true"); a = a.parse_args()
     if a.split == "test" and not a.open_final_set: raise SystemExit("The final set is locked.")
     torch.set_num_threads(a.threads); model = load(a.run); rows = []
     with mp.get_context("fork").Pool(a.threads) as pool:
         if a.matched: return matched(model, a.split, a.n, pool)
+        if a.opening: return opening(model, a.split, a.n, pool)
         print(f"run={a.run} split={a.split} n={a.n} per row  fonts={[f['family'] for f in families(a.split)]}")
         print("hide    share  no-rule  with-format [95% range]  char-err | " + " ".join(f"{k[:6]:>6}" for k in KINDS7) + " | by font")
         for hk, st, size in [(*g, None) for g in GRID] + REAL:

@@ -11,6 +11,7 @@ class Muon(torch.optim.Optimizer):
                 X = u.reshape(len(u), -1).float(); t = X.shape[0] > X.shape[1]
                 if t: X = X.T
                 X = X / (X.norm() + 1e-7)
+                X = X.bfloat16()                 # fast on this CPU, and accurate enough here
                 for _ in range(5): A = X @ X.T; X = 3.4445 * X - 4.7750 * (A @ X) + 2.0315 * (A @ (A @ X))
                 if t: X = X.T
                 p.mul_(1 - g["lr"] * g["wd"]).add_(X.reshape(p.shape).to(p.dtype), alpha=-g["lr"] * max(1, X.shape[0] / X.shape[1]) ** .5)

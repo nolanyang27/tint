@@ -6,7 +6,7 @@ sharpened). We count it right if ANY try is exactly right, which favors Tesserac
 """
 import argparse, json, re, multiprocessing as mp
 import cv2, numpy as np, pytesseract, torch
-from .evaluate import KINDS7, RUNS, decode_all, load, scores, wilson
+from .evaluate import KINDS7, REAL, RUNS, decode_all, load, scores, wilson
 from .made_up import CHARSET, MadeUp
 from .picture import families, sample
 
@@ -24,12 +24,12 @@ def main():
     model = load(a.run); torch.set_num_threads(a.threads); fams = families("dev"); rows = []
     print("hide    share | network [95%]        | Tesseract, best of 4 [95%]")
     with mp.get_context("fork").Pool(a.threads) as pool:
-        for hk, st in [("none", 0), ("gauss", .05), ("gauss", .1), ("gauss", .15), ("gauss", .2), ("blocks", .1), ("blocks", .15), ("blocks", .2), ("blocks", .25)]:
+        for hk, st, size in [(h, s, 32) for h, s in [("none", 0), ("gauss", .05), ("gauss", .1), ("gauss", .15), ("gauss", .2), ("blocks", .1), ("blocks", .15), ("blocks", .2), ("blocks", .25)]] + REAL:
             rng = np.random.default_rng(21); m = MadeUp("dev", f"k2{hk}{st}"); it, big = [], []
             for i in range(a.n):
-                k = KINDS7[i % 7]; _, s = m.draw(k); x, img = sample(s, fams[(i // 7) % 4], rng, hk, st, size=32, weight=400, hard=False); it.append(dict(kind=k, text=s, x=x)); big.append((img, s))
+                k = KINDS7[i % 7]; _, s = m.draw(k); x, img = sample(s, fams[(i // 7) % 4], rng, hk, st, size=size, weight=400, hard=False); it.append(dict(kind=k, text=s, x=x)); big.append((img, s))
             T = [r[0] for r in pool.map(tess, big, chunksize=4)]; N = [t["best"] == t["text"] for t in decode_all(scores(model, it), pool)]
-            r = dict(hide=hk, strength=st, n=a.n, ours=float(np.mean(N)), tesseract=float(np.mean(T))); rows.append(r); f = lambda v: "%5.1f%% [%d-%d]" % (100 * np.mean(v), *(100 * q for q in wilson(sum(v), len(v))))
-            print(f"{hk:7} {st:.2f}  | {f(N):20} | {f(T)}", flush=True)
+            r = dict(hide=hk, strength=st, size=size, n=a.n, ours=float(np.mean(N)), tesseract=float(np.mean(T))); rows.append(r); f = lambda v: "%5.1f%% [%d-%d]" % (100 * np.mean(v), *(100 * q for q in wilson(sum(v), len(v))))
+            print(f"{hk:7} {st:.2f}{'*' if size != 32 else ' '} | {f(N):20} | {f(T)}", flush=True)
     (RUNS / a.run / "k2.json").write_text(json.dumps(rows, indent=1))
 if __name__ == "__main__": main()
