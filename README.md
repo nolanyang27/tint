@@ -63,7 +63,7 @@ At blur 0.29, the three sans-serif tuning typefaces average 78% and the one seri
 | Check | Result |
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
-| Cover, on 245 blurred pictures covered four ways each: seven backgrounds, seven blur strengths | The site said "Covered" for 874 of 980, and none of those had text left outside the cover. For the other 106 it said the edges still needed a look. [Table](docs/cover-test.md) |
+| Cover, on 245 pictures with one blurred line, covered four ways each: seven backgrounds, seven blur strengths | The site said "Covered" for 874 of 980, and none of those had text left outside the cover. For the other 106 it said the edges still needed a look. [Table](docs/cover-test.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box, 1.2% with our cover, the same as guessing blind |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
 | By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
