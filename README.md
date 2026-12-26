@@ -36,7 +36,7 @@ flowchart LR
 ```
 
 - **Network.** Convolutional layers, then four attention layers, with a CTC output, trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
-- **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
+- **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it. Above 1,000 it takes in more than 90%, because large counts ran too low on typefaces the network never saw. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
 - **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. See [`src/js/cover.js`](src/js/cover.js).
 - **Browser.** ONNX Runtime Web in a worker. Tests check that it matches the Python version.
 
@@ -44,7 +44,7 @@ flowchart LR
 
 Every test uses made-up secrets, typefaces the network never trained on, and names held back from training. A reading counts only if the whole secret is exactly right. Strength is a share of the font size, so 0.29 on 28-pixel text is a blur with a sigma of about 8 pixels. Default strengths of common tools, with sources, are in [`docs/blur-strengths.md`](docs/blur-strengths.md).
 
-**How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training.
+**How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training. An early version did read 1,000 phone numbers in them for a demo picture, and nothing was tuned on that. So the final test adds four more that no version had touched: Figtree, Asap, Bitter and Hind.
 
 ## Why there is no unblur tool here
 Tint reads a secret back only when you typed that secret into the page. For an uploaded picture, the part that runs the AI sends back numbers and never text, and the built site exports nothing that can be called to read one.
