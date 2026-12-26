@@ -42,7 +42,7 @@ export function startTry(config, ready) {
     const x = canvas.getContext("2d"), d = x.createImageData(r.w, r.h);
     for (let i = 0; i < r.gray.length; i++) { d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = r.gray[i]; d.data[4 * i + 3] = 255; }
     x.putImageData(d, 0, 0);
-    canvas.style.imageRendering = s.hide === "blocks" ? "pixelated" : "auto";
+    canvas.style.imageRendering = s.hide === "blocks" ? "pixelated" : "auto"; canvas.classList.toggle("soft", s.hide !== "blocks");
     fit(r);
   }
   function fit(r) {

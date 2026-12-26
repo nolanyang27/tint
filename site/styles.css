@@ -53,6 +53,8 @@ h2 { font-weight: 700; font-stretch: 106%; font-size: clamp(24px, 2.4vw, 32px); 
 /* the window */
 .window { position: relative; height: clamp(104px, 15vw, 176px); border-radius: 14px; background: var(--paper); overflow: hidden; box-shadow: inset 0 0 0 1px var(--edge), inset 0 3px 9px rgb(20 32 70 / .17); }
 .window canvas { position: absolute; left: 0; top: 50%; transform: translateY(-50%); mix-blend-mode: multiply; }
+/* the picture is cut a little before the glow ends, so ease its edge into the paper */
+.window:not(.covered) canvas.soft { mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
 .shutter { position: absolute; inset: 0; background: var(--shut); transform: translateX(-101%); transition: transform .55s cubic-bezier(.3, .8, .3, 1); }
 .covered .shutter { transform: none; }
 

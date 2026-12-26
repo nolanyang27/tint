@@ -179,7 +179,7 @@ function ticket(config) {
   text("Ticket 4821", left, 53, 30); text("Open", W - left - 72, 53, 26, "#1b7a43");
   text(small ? "Can't sign in on new phone" : "Can't sign in after changing phones", left, 158, 40);
   let mark;
-  [["Customer", "M. Ellison"], ["Phone", null], ["Plan", "Family, yearly"]].forEach(([a, b], i) => {
+  [["Priority", "Normal"], ["Phone", null], ["Plan", "Family, yearly"]].forEach(([a, b], i) => {
     const y = 238 + i * 92;
     text(a, left, y, px, "#5d6675");
     if (b) return text(b, at, y);

@@ -45,7 +45,7 @@
       "file": "pt-serif.woff2"
     }
   ],
-  "fontsNote": "The AI never saw these four typefaces in training.",
+  "fontsNote": "Only changes how your text is drawn. The AI isn't told which, and never trained on these four.",
   "tools": {
     "gauss": [
       {
