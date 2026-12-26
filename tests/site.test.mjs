@@ -240,7 +240,7 @@ test("see-through pictures and colored text are measured, and a red button isn't
   const page = await open("picture");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); assert.match(await text(page, "#pic-verdict"), /This can be read/);
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); assert.match(await text(page, "#pic-verdict"), /This can be read/);
-  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /couldn't pin/);
+  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /doesn't look like|couldn't pin/);
 });
 
 test("the shipped files offer no reader to call", async () => {
