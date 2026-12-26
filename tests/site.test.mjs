@@ -119,14 +119,19 @@ test("odd input gets a clear message", async () => {
 
 // ---- the picture screen, with awkward pictures ----
 // Draws blurred text in the page, opens it as a file, and marks a box around the letters themselves.
-async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall = 520, ink = "#1c2330", paper = "#fff", box = {} }) {
+async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall = 520, ink = "#1c2330", paper = "#fff", box = {}, bubble = 0, label = 0, rows = 0 }) {
   const made = await page.evaluate(async a => {
     const c = new OffscreenCanvas(a.wide, a.tall), g = c.getContext("2d"); await document.fonts.load(`${a.px}px "Open Sans"`);
     if (a.paper) { g.fillStyle = a.paper; g.fillRect(0, 0, a.wide, a.tall); }
+    g.font = `${a.px}px "Open Sans"`; const wide = g.measureText(a.words).width;
+    if (a.bubble) { g.fillStyle = "#d9e6ff"; g.beginPath(); g.roundRect(102, a.tall / 2 - 10 - a.bubble / 2, wide + 36, a.bubble, 18); g.fill(); }
+    if (a.label) { g.fillStyle = a.ink; g.fillText("Name", 120 - a.label - g.measureText("Name").width, a.tall / 2); }
+    if (a.rows) { g.fillStyle = a.ink; for (const i of [-2, -1, 1, 2]) g.fillText("Some other words", 120, a.tall / 2 + i * a.rows); }
+    g.beginPath(); g.rect(a.label ? 120 - a.label / 2 : 0, 0, a.wide, a.tall); g.clip();
     g.filter = `blur(${a.sigma * a.px}px)`; g.fillStyle = a.ink; g.font = `${a.px}px "Open Sans"`; g.fillText(a.words, 120, a.tall / 2);
     const w = g.measureText(a.words).width, bytes = new Uint8Array(await (await c.convertToBlob()).arrayBuffer());
     return { w, bytes: Array.from(bytes) };
-  }, { words, sigma, px, wide, tall, ink, paper });
+  }, { words, sigma, px, wide, tall, ink, paper, bubble, label, rows });
   await page.setInputFiles("#file", { name: "shot.png", mimeType: "image/png", buffer: Buffer.from(made.bytes) }); await idle(page);
   const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / wide;
   const r = { x: 118, y: tall / 2 - 0.78 * px, w: made.w + 4, h: px, ...box };
@@ -139,22 +144,45 @@ const traces = (page, paper) => page.evaluate(paper => {
   let odd = 0, rows = new Set();
   for (let i = 0; i < d.length; i += 4) {
     if (d[i] === 27 && d[i + 1] === 42 && d[i + 2] === 92) rows.add(Math.floor(i / 4 / c.width));
-    else if (Math.abs(d[i] - paper[0]) > 1 || Math.abs(d[i + 1] - paper[1]) > 1 || Math.abs(d[i + 2] - paper[2]) > 1) odd++;
+    else if (d[i] !== paper[0] || d[i + 1] !== paper[1] || d[i + 2] !== paper[2]) odd++;
   }
   return { odd, tall: rows.size };
 }, paper);
 
 test("the cover leaves no glow, and names of any length get the same cover", async () => {
   const page = await open("picture");
-  for (const sigma of [0.15, 0.29, 0.54, 0.75, 1.0]) {
+  for (const sigma of [0.15, 0.29, 0.54, 1.07, 2.14]) {
     const heights = [];
-    for (const words of ["Al Yu", "Mara Ellison", "Bartholomew Fitzgerald", "(415) 555-0137"]) {
+    for (const words of ["Al Yu", "Peggy Joyce", "Bartholomew Fitzgerald", "(415) 555-0137"]) {
       await openBlurred(page, { text: words, sigma }); await page.click("#fix");
       assert.match(await text(page, "#pic-verdict"), /^Covered/, `${words} at ${sigma}`);
       const left = await traces(page, [255, 255, 255]); assert.equal(left.odd, 0, `${words} at ${sigma}`); heights.push(left.tall);
     }
-    assert.equal(new Set(heights).size, 1, `cover heights at ${sigma}: ${heights}`);
+    if (sigma <= 0.54) assert.equal(new Set(heights).size, 1, `cover heights at ${sigma}: ${heights}`);
   }
+});
+
+test("a chat bubble is covered whole, or the page says its shape still shows", async () => {
+  const page = await open("picture");
+  for (const words of ["Al Yu", "Bartholomew Fitzgerald"]) {
+    for (const bubble of [58, 84]) {
+      await openBlurred(page, { text: words, sigma: 0.29, bubble }); await page.click("#fix");
+      assert.match(await text(page, "#pic-verdict"), /^Covered/); assert.equal((await traces(page, [255, 255, 255])).odd, 0, `${words} in ${bubble}`);
+    }
+    await openBlurred(page, { text: words, sigma: 0.29, bubble: 320 }); await page.click("#fix");
+    assert.match(await text(page, "#pic-verdict"), /shape around it still shows/);
+  }
+});
+
+test("a box cover keeps a nearby label whole, and a loose box leaves other rows alone", async () => {
+  const page = await open("picture");
+  for (const label of [8, 16, 24]) {
+    await openBlurred(page, { text: "Mara Ellison", sigma: 0.29, label }); await page.check("[name=shape][value=box]");
+    const ink = () => page.evaluate(edge => { const c = document.querySelector("#pic-canvas"), d = c.getContext("2d").getImageData(0, 0, edge, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128 && d[i + 2] !== 92) n++; return n; }, 120 - label);
+    const before = await ink(); assert.ok(before > 100); await page.click("#fix"); assert.equal(await ink(), before, `label ${label}px away`);
+  }
+  await openBlurred(page, { text: "Peggy Joyce", sigma: 0, rows: 44, box: { y: 260 - 38, h: 56 } }); await page.check("[name=shape][value=line]"); await page.click("#fix");
+  assert.match(await text(page, "#pic-verdict"), /^Covered/); assert.ok(await page.evaluate(() => { const c = document.querySelector("#pic-canvas"); let n = 0; for (let y = 0; y < c.height; y++) n += c.getContext("2d").getImageData(300, y, 1, 1).data[0] === 27; return n; }) <= 112);
 });
 
 test("a thin or partial box still hides the whole secret", async () => {

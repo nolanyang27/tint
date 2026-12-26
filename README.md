@@ -1,4 +1,4 @@
-# Blur Isn't Hiding: the site
+# Tint
 
     npm install
     npm start        builds src/ into site/ and serves it at http://localhost:8123

@@ -63,14 +63,14 @@ export function startPicture(config, ready) {
     const now = wx.getImageData(area.x, area.y, area.w, area.h).data;
     const solid = now.every((v, i) => v === (i % 4 === 3 ? 255 : config.cover.color[i % 4]));
     covered = edited = true; refresh();
-    if (solid && area.sure) {
+    if (solid && area.sure && !area.framed) {
       drawStamp(stamp, { left: everyone(k), total: everyone(k), kind: k });
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
-      hint.textContent = (area.grew ? "We made the cover taller because the blur spread past your box. " : "") + "Another secret in this picture? Drag a box around it.";
+      hint.textContent = (area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
       drawStamp(stamp, { word: "Check the edges", kind: k });
-      verdict.textContent = "Something still shows right beside this cover. Drag a taller box and cover it again.";
-      hint.textContent = "On a photo or a busy background we can't tell text from picture, so look closely.";
+      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : "Something still shows right beside this cover. Drag a taller box and cover it again.";
+      hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : "On a photo or a busy background we can't tell text from picture, so look closely.";
     }
     $("download").focus({ preventScroll: true });
   }

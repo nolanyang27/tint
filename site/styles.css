@@ -182,5 +182,6 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .ticks { height: 50px; }
   .desk, .pair, .steps li { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 360px) { .switch span { padding-inline: 9px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }
 @media (max-height: 760px) and (min-width: 761px) { main { padding-block: 12px; } .envelope { padding-block: 24px; } .window { height: 128px; } .reading { height: 58px; } .controls { margin-top: 12px; padding-top: 14px; } }
