@@ -63,19 +63,18 @@ At blur 0.29, the three sans-serif tuning typefaces average 78% and the one seri
 | Check | Result |
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
-| Cover, on 980 pictures with seven backgrounds and seven blur strengths | The site said "Covered" for 874, and none of those had text left outside the cover. For the other 106 it said the edges still needed a look. [Table](docs/cover-test.md) |
-| Cover, on a plain background | 2,100 different secrets all came out as the same picture |
+| Cover, on 245 blurred pictures covered four ways each: seven backgrounds, seven blur strengths | The site said "Covered" for 874 of 980, and none of those had text left outside the cover. For the other 106 it said the edges still needed a look. [Table](docs/cover-test.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box, 1.2% with our cover, the same as guessing blind |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
 | By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
-| Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 10.5%. 6x6: 78.9%, 55.3%. 8x8: 97.7%, 91.4%. This is our remake of their test, not their pictures. They trained and tested on Arial, and we tested on typefaces the network never saw |
-| A search told the exact font, size and position, and that it's a phone number. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 |
+| Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 10.5%. 6x6: 78.9%, 55.3%. 8x8: 97.7%, 91.4%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
+| A search told the exact font, size, position, blur or block size, and phone number format. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 at blur 0.29 and 0 of 12 at pixelation 0.39. We didn't try that at the two normal-screen strengths |
 | Speed | 32 to 98 ms per reading in Chromium, on one thread of a server CPU |
 | Network size | 4.24 million weights, 4.4 MB |
 
 The results table uses clean black text on white. The leak meter was checked on harder pictures, with varied colors, resizing and JPEG.
 
-The tool defaults come from source code. The blur medians cover nine apps, two of them Signal's phone apps, and the pixelation medians cover seven. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Every number, with the raw test outputs, is in [`core/results/`](core/results/README.md).
+The tool defaults come from source code. The blur medians cover nine apps, two of them Signal's phone apps, and the pixelation medians cover seven. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Accuracy, leak meter, Tesseract and search results, with the raw test outputs, are in [`core/results/`](core/results/README.md).
 
 **How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training. An early version did read 1,000 phone numbers in them for a demo picture, and nothing was tuned on that. So the final test adds four more that no version had touched: Figtree, Asap, Bitter and Hind. We report the two groups separately. The final test is scored once, after the 7 pm freeze on December 26, so the tables above use the four tuning typefaces.
 
@@ -129,6 +128,8 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 
 - [PixelProof](https://github.com/aaditripi18/pixelproof) (2026) tested a neural attack and a search attack on 368 blur and pixelation settings, including with the font unknown. Its site has an in-browser redactor that pads the box and checks its own output. The attacks themselves run offline.
 - [DataBlur's study](https://datablur.app/blog/blur-recovery-study) (2026) ran a search attack on 480 cases, with the font known and no machine learning.
+- [UnPixel](https://github.com/oioio-space/unpixel) is a command-line tool that guesses pixelated and blurred text by trying nine bundled fonts.
+- [BlurShot](https://blurshot.io/unblur-image) redacts pictures in the browser and explains how a guess-and-compare attack works, without running one.
 - [redacted.to](https://www.redacted.to/tools/text-unredactor/) guesses pixelated text in the browser once you pick from four fonts.
 - [Hill, Zhou, Saul and Shacham (2016)](https://crysp.petsymposium.org/popets/2016/popets-2016-0047.pdf) recovered blurred and pixelated text with hidden Markov models and recommended solid bars.
 - [Garske and Noack (2022)](https://dl.gi.de/items/d8861544-22ae-4058-9fd9-f0a3bd8c7cb0/full) read pixelated passwords in Arial with a CNN, LSTM and CTC network.
