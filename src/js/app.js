@@ -4,7 +4,10 @@ import { startTry } from "./try.js";
 import { startPicture } from "./picture.js";
 import { startHow } from "./how.js";
 
-const config = await (await fetch("config.json")).json();
+const config = await fetch("config.json").then(r => r.json()).catch(() => {
+  document.getElementById("try-verdict").textContent = "This page didn't load all the way. Check your connection and refresh.";
+});
+
 document.querySelector("[data-name]").textContent = config.name;
 if (config.repo) Object.assign(document.getElementById("source"), { href: config.repo, hidden: false });
 
@@ -17,15 +20,17 @@ const ready = (async () => {
 const screens = { try: startTry(config, ready), picture: null, how: null };
 const starters = { picture: () => startPicture(config, ready), how: () => startHow(config, ready, recorded) };
 
+const title = document.title;
 function show() {
   const id = location.hash.slice(1) in screens ? location.hash.slice(1) : "try";
   for (const v of document.querySelectorAll("[data-view]")) v.hidden = v.id !== id;
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   screens[id] ??= starters[id]();
   screens[id]?.shown?.();
+  document.title = document.querySelector(`#${id} [data-title]`)?.dataset.title ?? title;
   scrollTo(0, 0);
 }
-addEventListener("hashchange", show);
+addEventListener("hashchange", () => { show(); document.querySelector("[data-view]:not([hidden]) h1").focus({ preventScroll: true }); });
 show();
 
 // A live count, so visitors can see that nothing leaves. The browser's network panel shows the same.

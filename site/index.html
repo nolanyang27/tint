@@ -32,7 +32,7 @@
 <section id="try" class="envelope" data-view>
   <div class="top">
     <div class="address">
-      <h1>Blurred text can still be read</h1>
+      <h1 tabindex="-1">Blurred text can still be read</h1>
       <p>For anyone who blurs part of a screenshot before sharing it. Type a secret, drag the slider, and watch our AI read it back on your own device. You can also <a href="#picture">check your own screenshot</a>.</p>
     </div>
     <div class="stamp" id="try-stamp"></div>
@@ -64,7 +64,7 @@
       </div>
       <input id="strength" type="range" aria-label="Strength">
       <div class="ticks" id="ticks"></div>
-      <p class="hint">Each name marks that app's default strength.</p>
+      <p class="hint">The names mark where those apps start. Only a solid cover is safe.</p>
     </div>
     <div class="field face">
       <label for="font">Typeface</label>
@@ -77,12 +77,12 @@
 
 <section id="picture" class="envelope" data-view hidden>
   <div class="address">
-    <h1>Check a screenshot before you send it</h1>
+    <h1 tabindex="-1" data-title="Tint: check a screenshot">Check a screenshot before you send it</h1>
     <p>Drag a box around the blurred part, or swipe across it. You'll see the risk, never the hidden text.</p>
   </div>
   <div class="open-row">
     <label class="solid file"><input type="file" id="file" accept="image/*"> Open a screenshot</label>
-    <span class="hint">You can also drop one here or paste it. It stays on your device.</span>
+    <span class="hint" id="open-hint" role="status">You can also drop one here or paste it. It stays on your device.</span>
   </div>
   <div class="desk">
     <div class="sheet" id="sheet">
@@ -99,8 +99,8 @@
           <button class="solid" id="copy">Copy picture</button>
           <button class="quiet" id="undo">Start over</button>
         </div>
+        <p class="hint" id="pic-hint" role="status"></p>
       </div>
-      <p class="hint" id="pic-hint"></p>
       <div class="field" id="pic-what">
         <label for="pic-kind">What's under the blur?</label>
         <select id="pic-kind"></select>
@@ -108,7 +108,7 @@
       <fieldset class="field" id="cover-shape">
         <legend>Cover</legend>
         <label class="pick"><input type="radio" name="shape" value="line" checked> The whole line</label>
-        <label class="pick"><input type="radio" name="shape" value="box"> Fixed-size box, keeps the label on the left</label>
+        <label class="pick"><input type="radio" name="shape" value="box"> A box of one fixed size. It leaves the label on its left</label>
         <p class="hint">Pick the whole line if the text is centered or right-aligned.</p>
       </fieldset>
     </div>
@@ -117,7 +117,7 @@
 
 <section id="how" class="envelope" data-view hidden>
   <div class="address">
-    <h1>Blur moves the ink around. It doesn't remove it.</h1>
+    <h1 tabindex="-1" data-title="Tint: how it works">Blur moves the ink around. It doesn't remove it.</h1>
     <p>Here is one made-up phone number going through our network, live, in your browser.</p>
   </div>
   <ol class="steps" id="steps"></ol>
@@ -127,8 +127,8 @@
     <canvas id="dots" role="img" aria-label="One dot per secret. A yellow dot is a secret the AI read exactly."></canvas>
     <div class="dots-row">
       <div class="switch" role="radiogroup" aria-label="How the secrets are hidden">
-        <label><input type="radio" name="dots-hide" value="gauss"><span>Blur</span></label>
-        <label><input type="radio" name="dots-hide" value="blocks" checked><span>Pixelate</span></label>
+        <label><input type="radio" name="dots-hide" value="gauss" checked><span>Blur</span></label>
+        <label><input type="radio" name="dots-hide" value="blocks"><span>Pixelate</span></label>
       </div>
       <input id="dots-strength" type="range" min="0" step="1" aria-label="Strength">
       <output id="dots-out" for="dots-strength"></output>

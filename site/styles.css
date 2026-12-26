@@ -84,7 +84,7 @@ button, .file { font: inherit; font-weight: 600; cursor: pointer; border-radius:
 button:disabled { opacity: .5; cursor: default; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 30px; }
 .row output { font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; text-align: right; }
-.switch { display: flex; border: 1px solid #8592b3; border-radius: 6px; overflow: hidden; background: var(--paper); }
+.switch { display: flex; flex: none; border: 1px solid #8592b3; border-radius: 6px; overflow: hidden; background: var(--paper); }
 .switch label { position: relative; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .switch span { display: block; padding: 5px 14px; font-weight: 600; font-size: 16px; }
@@ -106,6 +106,9 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .desk { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; align-items: start; }
 .sheet { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 6px; padding: 10px; text-align: center; }
 .sheet.drop { outline: 3px dashed var(--field); outline-offset: -8px; }
+h1:focus { outline: none; }
+.sheet.tall { max-height: 80vh; overflow-y: auto; }
+.sheet.tall canvas { max-height: none; width: 100%; }
 .sheet canvas { display: block; margin: 0 auto; max-width: 100%; max-height: 1000px; touch-action: pan-y; cursor: crosshair; }
 .side { display: grid; gap: 16px; position: sticky; top: 16px; }
 .side .stamp { width: 100%; }
@@ -113,6 +116,8 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .pick { cursor: pointer; line-height: 1.35; display: flex; gap: 10px; align-items: baseline; padding: 5px 0; }
 .pick input { accent-color: var(--ink); width: 17px; height: 17px; flex: none; transform: translateY(2px); }
 .act { display: grid; gap: 14px; }
+.act .hint { margin: 0; }
+.act .hint:empty { display: none; }
 .after { display: grid; gap: 10px; }
 #pic-example { margin: 0 0 8px; }
 .open-row { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-top: 20px; }
@@ -169,8 +174,10 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   main { padding: 0; }
   .envelope { border-radius: 0; padding-block: 24px 30px; }
   .bar { justify-content: center; }
-  .brand { display: none; }
-  .bar nav a { padding: 9px 11px; font-size: 16px; }
+  .bar { flex-wrap: nowrap; padding-inline: 14px; gap: 6px; }
+  footer.bar { flex-wrap: wrap; }
+  .bar nav { gap: 0; }
+  .bar nav a { padding: 9px 8px; font-size: 15px; white-space: nowrap; }
   .top { grid-template-columns: 1fr; gap: 16px; margin-bottom: 14px; }
   .address p { font-size: 17px; }
   .stamp { width: 100%; min-height: 0; padding: 14px 18px; }
@@ -178,6 +185,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .stamp .of { margin-top: 0; }
   .tens { padding-top: 8px; }
   .controls { grid-template-columns: 1fr; gap: 18px; margin-top: 14px; padding-top: 16px; }
+  .controls .strength { order: -1; }
   .controls .cover { order: 1; width: 100%; }
   .controls .face { order: 2; }
   .dots-row { flex-wrap: wrap; }
@@ -191,6 +199,8 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   body:has(#picture:not([hidden]) .reach) footer { padding-bottom: 170px; }
   .desk, .pair, .steps li { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 375px) { header .brand { display: none; } }
+@media print { * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .window, .reading { overflow: visible; } }
 @media (max-width: 360px) { .switch span { padding-inline: 9px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }
 @media (max-height: 760px) and (min-width: 761px) { main { padding-block: 12px; } .envelope { padding-block: 24px; } .window { height: 128px; } .reading { height: 58px; } .controls { margin-top: 12px; padding-top: 14px; } }

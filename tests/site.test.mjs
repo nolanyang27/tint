@@ -32,7 +32,7 @@ describe("the site keeps its promises", { concurrency: 4 }, () => {
 
 test("a typed secret with light blur is read back exactly", async () => {
   const page = await open("try");
-  await until(page, "#try-verdict", "Our AI read it exactly.");
+  await until(page, "#try-verdict", "Our AI read it exactly");
   assert.equal((await page.locator("#try-reading b").allTextContents()).join(""), "(415) 555-0137");
 });
 
@@ -115,7 +115,7 @@ test("odd input gets a clear message", async () => {
   await page.fill("#secret", "x"); await idle(page); assert.deepEqual(page.said, []);
   await page.evaluate(() => { location.hash = "picture"; }); await idle(page);
   await page.setInputFiles("#file", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") }); await idle(page);
-  assert.match(await text(page, "#pic-hint"), /isn't a picture/);
+  assert.match(await text(page, "#open-hint"), /isn't a picture/);
 });
 
 // ---- the picture screen, with awkward pictures ----
@@ -260,11 +260,39 @@ test("on a phone, swiping up over a tall picture scrolls, and swiping across mar
   let b = await page.locator("#pic-canvas").boundingBox();
   await swipe(b.x + b.width / 2, b.y + b.height - 20, b.x + b.width / 2, b.y - 60);
   assert.ok(await page.evaluate(() => scrollY) > 60);
+  assert.ok(await page.isEnabled("#fix"), "scrolling keeps the box");
   await page.evaluate(() => scrollTo(0, 0)); b = await page.locator("#pic-canvas").boundingBox();
   const at = (x, y) => [b.x + x * b.width / 640, b.y + y * b.height / 680];
   await page.evaluate(() => { document.querySelector("#pic-verdict").textContent = ""; });
   await swipe(...at(170, 318), ...at(420, 320));
   assert.match(await text(page, "#pic-verdict"), /This can be read/);
+});
+
+test("marking a second secret takes back what was said about the first, with or without the AI", async () => {
+  for (const blocked of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: "reduce" }), page = await context.newPage(); page.setDefaultTimeout(8000);
+    if (blocked) await page.route("**/reader.onnx", r => r.abort());
+    await page.goto(`${SITE}/#picture`); await page.waitForFunction(() => document.querySelector("#pic-stamp .status"));
+    await page.click("#fix"); assert.match(await text(page, "#pic-verdict"), /^Covered/);
+    const b = await page.locator("#pic-canvas").boundingBox();
+    await page.mouse.move(b.x + 100, b.y + 330); await page.mouse.down(); await page.mouse.move(b.x + 420, b.y + 370, { steps: 4 });
+    const said = async () => await text(page, "#pic-stamp") + await text(page, "#pic-verdict");
+    assert.doesNotMatch(await said(), /Covered|none of them|gone from/, "while drawing"); await page.mouse.up();
+    assert.doesNotMatch(await said(), /Covered|none of them|gone from/, "right after"); await idle(page);
+    if (blocked) assert.match(await said(), /Not checked/);
+    await page.click("#download"); assert.match(await text(page, "#pic-hint"), /isn't covered yet/);
+    await page.click("#fix"); assert.match(await text(page, "#pic-verdict"), /^Covered/);
+    await context.close();
+  }
+});
+
+test("a failed download is reported on Try it, not left loading", async () => {
+  for (const file of ["**/reader.onnx", "**/worker.js", "**/runtime.bin", "**/config.json"]) {
+    const context = await browser.newContext(), page = await context.newPage(); page.setDefaultTimeout(8000);
+    await page.route(file, r => r.abort()); await page.goto(SITE);
+    await page.waitForFunction(() => /didn't load/.test(document.querySelector("#try-verdict").innerText)); await page.waitForTimeout(600);
+    assert.match(await text(page, "#try-verdict"), /didn't load/, file); await context.close();
+  }
 });
 
 });

@@ -17,23 +17,33 @@ function planeOf(d) {
 export function startPicture(config, ready) {
   const view = $("pic-canvas"), x = view.getContext("2d"), meter = $("pic-stamp"), verdict = $("pic-verdict"), hint = $("pic-hint"), kind = $("pic-kind");
   const work = document.createElement("canvas"), wx = work.getContext("2d", { willReadFrequently: true });
-  let original = null, mark = null, covered = false, edited = false, drag = null, alive = false, used = false;
+  let warned = false, original = null, mark = null, covered = false, edited = false, drag = null, used = false, ai = "loading";
   for (const [k, v] of Object.entries(KINDS)) kind.append(new Option(v.label, k));
 
+  const openWords = $("open-hint").textContent;
   function load(source, w, h) {
     const f = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h)));
     work.width = view.width = Math.round(w * f); work.height = view.height = Math.round(h * f);
+    $("sheet").classList.toggle("tall", h > 3 * w);   // a long scrolling screenshot keeps its width and scrolls
+    $("open-hint").textContent = f < 1 ? `That picture is very large, so we're working on a ${work.width} by ${work.height} copy.` : openWords;
     wx.fillStyle = "#fff"; wx.fillRect(0, 0, work.width, work.height);   // see-through pictures are shown on white
     wx.drawImage(source, 0, 0, work.width, work.height);
     original = wx.getImageData(0, 0, work.width, work.height);
     reset();
   }
-  function reset() { mark = null; covered = edited = false; hint.textContent = ""; refresh(); }
+  function reset() { mark = null; covered = edited = warned = false; hint.textContent = ""; refresh(); }
   function refresh() {
-    $("fix").hidden = $("cover-shape").hidden = $("pic-what").hidden = covered; $("after").hidden = !edited; $("fix").disabled = !mark;
+    $("fix").hidden = $("cover-shape").hidden = $("pic-what").hidden = covered; $("after").hidden = !edited; $("fix").disabled = !mark; warned = false;
     $("act").classList.toggle("reach", used && (!!mark || covered));
     if (!mark && !covered) { stamp.wait(meter, "Drag a box around the blurred part"); verdict.textContent = ""; }
+    else if (!covered) unchecked();
     draw();
+  }
+  // A new box has no answer yet, so nothing said about an earlier one may stay up.
+  function unchecked() {
+    if (ai === "ready") { stamp.wait(meter, "Checking this box"); verdict.textContent = ""; }
+    else if (ai === "loading") { stamp.wait(meter, "Our AI is still loading"); verdict.textContent = "Not checked yet. You can already cover it."; }
+    else { stamp.unknown(meter); verdict.textContent = "Not checked, because our AI didn't load. Cover it anyway."; }
   }
   function draw() {
     x.drawImage(work, 0, 0);
@@ -49,7 +59,7 @@ export function startPicture(config, ready) {
   const clean = m => { const a = Math.max(0, Math.min(m.x, m.x + m.w)), b = Math.max(0, Math.min(m.y, m.y + m.h)), c = Math.min(work.width, Math.max(m.x, m.x + m.w)), d = Math.min(work.height, Math.max(m.y, m.y + m.h)); return { x: Math.round(a), y: Math.round(b), w: Math.round(c - a), h: Math.round(d - b) }; };
 
   const measure = latest(async () => {
-    if (!alive || !mark || covered) return;
+    if (ai !== "ready" || !mark || covered) return;
     const m = mark, k = kind.value;
     const r = await ask("risk", { gray: planeOf(wx.getImageData(m.x, m.y, m.w, m.h).data), w: m.w, h: m.h, kind: k });
     if (m !== mark || covered) return;
@@ -70,7 +80,7 @@ export function startPicture(config, ready) {
     if (solid && area.sure && !area.framed) {
       stamp.covered(meter, k);
       verdict.textContent = "Covered. The pixels underneath are gone from this picture.";
-      hint.textContent = (area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
+      hint.textContent = (shape === "box" && area.w === work.width ? "The fixed-size box didn't fit here, so we covered the whole line. " : area.grew ? "We made the cover taller so nothing of the text shows around it. " : "") + "Another secret in this picture? Drag a box around it.";
     } else {
       stamp.edges(meter);
       verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : "Something still shows right beside this cover. Drag a taller box and cover it again.";
@@ -81,8 +91,9 @@ export function startPicture(config, ready) {
 
   // drawing the box: pointer, then keyboard
   const spot = e => { const b = view.getBoundingClientRect(); return { x: (e.clientX - b.left) * work.width / b.width, y: (e.clientY - b.top) * work.height / b.height }; };
-  view.onpointerdown = e => { view.setPointerCapture(e.pointerId); const p = spot(e); drag = p; };
-  view.onpointermove = e => { if (!drag) return; const p = spot(e), unit = work.width / view.clientWidth; if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6 * unit) return; covered = false; used = true; hint.textContent = ""; drag.moved = true; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
+  view.onpointerdown = e => { view.setPointerCapture(e.pointerId); drag = { ...spot(e), before: mark }; };
+  view.onpointermove = e => { if (!drag) return; const p = spot(e), unit = work.width / view.clientWidth; if (Math.hypot(p.x - drag.x, p.y - drag.y) < 6 * unit) return; if (!drag.moved && e.pointerType !== "mouse" && Math.abs(p.x - drag.x) < Math.abs(p.y - drag.y)) return;   // that finger is scrolling
+    covered = false; used = true; hint.textContent = ""; drag.moved = true; mark = clean({ x: drag.x, y: drag.y, w: p.x - drag.x, h: p.y - drag.y }); refresh(); };
   view.onpointerup = e => {
     if (drag?.moved) {
       if (mark.h < mark.w && e.pointerType !== "mouse") mark = aroundLine(mark);
@@ -91,7 +102,7 @@ export function startPicture(config, ready) {
     }
     drag = null;
   };
-  view.onpointercancel = () => { if (drag?.moved) { mark = null; refresh(); } drag = null; };
+  view.onpointercancel = () => { if (drag?.moved) { mark = drag.before; refresh(); measure(); } drag = null; };
   // A finger swipe is a rough line through the text, so take in the rest of that line.
   function aroundLine(m) {
     const d = wx.getImageData(m.x, 0, Math.max(1, m.w), work.height).data, W = Math.max(1, m.w);
@@ -118,19 +129,23 @@ export function startPicture(config, ready) {
   $("fix").onclick = fix;
   $("undo").onclick = () => { wx.putImageData(original, 0, 0); reset(); view.focus({ preventScroll: true }); };
   const png = () => new Promise(done => work.toBlob(done, "image/png"));   // re-encoded from pixels, so no metadata comes along
+  // A box that was drawn but not covered would go out readable, so say so once.
+  const forgot = () => { if (!mark || covered || warned) return false; warned = true; hint.textContent = "The box you just drew isn't covered yet. Cover it, or press again to go on without it."; return true; };
   $("download").onclick = async () => {
+    if (forgot()) return;
     const a = document.createElement("a"); a.href = URL.createObjectURL(await png()); a.download = "covered.png"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000); hint.textContent = "Saved as covered.png, with location and camera details removed.";
   };
   $("copy").onclick = async () => {
+    if (forgot()) return;
     try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]); hint.textContent = "Copied. Paste it into your message."; }
     catch { hint.textContent = "This browser won't copy pictures. Save it instead."; }
   };
 
   async function open(file) {
     if (!file) return;
-    try { const b = await createImageBitmap(file); load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; hint.textContent = ""; }
-    catch { hint.textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
+    try { const b = await createImageBitmap(file); load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; }
+    catch { $("open-hint").textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
   }
   $("file").onchange = e => { open(e.target.files[0]); e.target.value = ""; };
   const sheet = $("sheet");
@@ -144,7 +159,7 @@ export function startPicture(config, ready) {
   Promise.all([400, 600].map(w => document.fonts.load(`${w} 28px Archivo`)).concat(document.fonts.load('28px "Open Sans"'))).then(() => {
     const s = ticket(config); load(s.canvas, s.canvas.width, s.canvas.height); mark = s.mark; refresh(); measure();
   });
-  ready.then(() => { alive = true; measure(); }).catch(() => { verdict.textContent = "Our AI didn't load. You can still cover and save the picture."; });
+  ready.then(() => { ai = "ready"; }, () => { ai = "failed"; }).then(() => { refresh(); measure(); });
   return { shown: draw };
 }
 

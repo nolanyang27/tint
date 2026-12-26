@@ -67,10 +67,12 @@ export function startTry(config, ready) {
     return [...text].map((_, i) => margin + (wide(i) + wide(i + 1)) / 2 / all * (w - 2 * margin));
   }
   function say(r) {
-    const truth = s.text, n = [...truth].length;
-    if (r.best === truth) return "Our AI read it exactly.";
-    const right = lcs(truth, r.best);
-    return right / n >= 0.6 ? `Our AI got ${right} of ${n} characters.` : "Our AI can't read this one. A stronger attack might, so blur is still a gamble.";
+    const truth = s.text;
+    if (r.best === truth) return "Our AI read it exactly, from the blurred picture alone.";
+    const plain = s => s.replace(/[^\p{L}\p{N}]/gu, ""), a = plain(truth), n = a.length, right = lcs(a, plain(r.best));   // only letters and digits count
+    const digits = /^\d+$/.test(a);
+    if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "letters and digits"}. Fuller yellow means surer.`;
+    return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : "Our AI can't read this one. A stronger attack might.";
   }
 
   // While the AI is still downloading, the slider and the cover already work.
@@ -121,9 +123,9 @@ export function startTry(config, ready) {
   function check(text) {
     const hint = $("secret-hint"), bad = !supported(text);
     hint.classList.toggle("wrong", bad);
-    hint.textContent = bad ? "Use letters, digits and common symbols. Our AI hasn't learned the rest." : text ? "Made up is best. It never leaves this page." : "Type something to hide.";
-    button.disabled = bad || !text;
-    return text && !bad;
+    hint.textContent = bad ? `Our AI hasn't learned ${[...text].find(c => !supported(c))} yet. Use letters, digits and common symbols.` : text.length >= config.maxLength ? `That's the longest it takes, ${config.maxLength} characters.` : text.trim() ? "Made up is best. It never leaves this page." : "Type something to hide.";
+    button.disabled = bad || !text.trim();
+    return text.trim() && !bad;
   }
 
   secret.oninput = () => { s.text = secret.value; read(); };
@@ -136,7 +138,12 @@ export function startTry(config, ready) {
   function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }
   new ResizeObserver(() => { if (last && !s.covered) fit(last); }).observe(win);
 
-  progress.heard = bytes => { if (!s.covered) verdict.textContent = `Loading our AI, ${(bytes / 1e6).toFixed(1)} MB so far. This happens once.`; };
+  let quiet, failed = false;
+  progress.heard = bytes => {
+    if (failed) return;
+    clearTimeout(quiet); quiet = setTimeout(() => { if (!alive && !failed && !s.covered) verdict.textContent = "Still loading our AI on a slow connection. The slider and the cover already work."; }, 15000);
+    if (!s.covered) verdict.textContent = `Loading our AI, ${(bytes / 1e6).toFixed(1)} MB so far. This happens once.`;
+  };
   verdict.removeAttribute("role");
   setSlider();
   document.fonts.load(`${config.fontPx}px "${s.font}"`).then(read);
@@ -146,7 +153,7 @@ export function startTry(config, ready) {
     const end = s.strength;
     if (!still && !s.covered) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);
     read();
-  }).catch(() => { verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
+  }).catch(() => { failed = true; verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
   for (const type of ["pointerdown", "keydown", "input"]) form.addEventListener(type, () => { s.touched = true; }, { once: true });
   return {};
 }

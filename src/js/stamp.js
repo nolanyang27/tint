@@ -7,11 +7,11 @@ export const stamp = {
   wait: (el, words) => { el.dataset.tone = ""; el.replaceChildren(put("big", "\u2026"), put("of", words)); },
   // Small counts have held up in our checks. Large ones have not been tested, so none are printed.
   guesses(el, kind, left, most) {
-    if (left > most) return show(el, "gamble", "Still a gamble", "Not pinned down", `Our AI would need over ${most.toLocaleString("en-US")} guesses. A stronger one might need fewer.`);
+    if (left > most) return show(el, "exposed", "Still not safe", "Not pinned down", `Our AI would need over ${most.toLocaleString("en-US")} guesses. A stronger one might need fewer.`);
     const n = count(left), all = everyone(kind), from = all < 1e15 ? `, out of ${count(all)}` : "";
     show(el, "exposed", "Exposed", n === "1" ? "1 guess" : `${n} guesses`, `${n === "1" ? "is" : "are"} likely all our AI needs to find ${/^[aeiou]/.test(KINDS[kind].one) ? "the" : "this"} ${KINDS[kind].one}${from}.`);
   },
-  unknown: el => show(el, "gamble", "Still a gamble", "No match", "Our AI couldn't check this one. That doesn't make it safe."),
+  unknown: el => show(el, "exposed", "Still not safe", "No match", "Our AI couldn't check this one. That doesn't make it safe."),
   covered: (el, kind) => show(el, "covered", "Covered", count(everyone(kind)), `possible ${KINDS[kind].many}. The picture rules out none of them.`),
   edges: el => show(el, "exposed", "Not covered yet", "Check the edges", "Something may still show beside the cover."),
 };

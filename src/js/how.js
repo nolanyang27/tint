@@ -7,7 +7,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 export function startHow(config, ready, recorded) {
   boxes();
   results(config);
-  thousand(recorded);
+  thousand(recorded, config.start.strength);
   const list = $("steps");
   list.replaceChildren(el("li", {}, el("div", {}, el("p", { textContent: "Loading our AI. This happens once." }))));
   ready.then(async () => {
@@ -15,10 +15,10 @@ export function startHow(config, ready, recorded) {
     const { read, strip, W, H, T, P, charset } = await ask("explain", { text: s.text, opts: { font: s.font, fontPx: config.fontPx, hide: s.hide, strength: s.strength, kind, gridX: 0, gridY: 0 } });
     const answer = el("div", { className: "answer" }, el("span", { textContent: read.best }), el("small", { textContent: `${count(everyone(kind))} ${KINDS[kind].many} fit the format. ${read.left < 1.5 ? "Only 1 is" : `${about(read.left)} are`.replace(/^a/, "A")} still likely after looking at the picture.` }));
     list.replaceChildren(
-      step("The AI gets the blurred picture", "It isn't told the typeface or a single character.", image(read.gray, read.w, read.h, v => v), "The blurred phone number"),
+      step("The AI gets the blurred picture", "It's told to expect a phone number, but not the typeface or a single character.", image(read.gray, read.w, read.h, v => v), "The blurred phone number"),
       step("It becomes a small gray strip", `Every line of text is shrunk to ${H} pixels tall, so letter size stops mattering.`, image(strip, W, H, v => 255 - 255 * Math.max(0, v), true), "The same picture, much smaller"),
       step("The network guesses, sliver by sliver", "It moves from left to right. Darker means surer. Pale stretches are the gaps between letters.", heat(P, T, charset, read.best), "Grid of guesses: each column is one sliver of the picture, each row one character"),
-      step("The format settles close calls", "A phone number has ten digits, so answers that break the rule are thrown out. What's left is the smallest group that together gets 90% of our AI's confidence.", answer));
+      step("The format settles close calls", "A phone number has ten digits, so answers that break the rule are thrown out. What's left is a short list that, by our AI's own estimate, holds the right one 9 times in 10.", answer));
   }).catch(() => list.replaceChildren(el("li", {}, el("p", { textContent: "Our AI didn't load. Refresh the page to try again." }))));
   return {};
 }
@@ -62,11 +62,11 @@ function results(config) {
 }
 
 // 1,000 made-up secrets, recorded with this same reader by tools/thousand.mjs.
-async function thousand(recorded) {
+async function thousand(recorded, start) {
   const box = $("thousand"), data = await recorded;
   if (!data) return;
   const c = $("dots"), x = c.getContext("2d"), slider = $("dots-strength");
-  let hide = "blocks";
+  let hide = "gauss";
   box.hidden = false;
   $("dots-note").textContent = `Recorded run: ${data.n.toLocaleString("en-US")} made-up phone numbers in ${data.fonts.join(", ")}, read by the same AI that runs on this page.`;
   function draw() {
@@ -82,7 +82,7 @@ async function thousand(recorded) {
     $("dots-out").textContent = `${hide === "gauss" ? "Blur" : "Blocks"} ${pct}% of letter size`;
     slider.setAttribute("aria-valuetext", `${pct} percent of letter size, ${n} of ${data.n} read exactly`);
   }
-  slider.max = data.strengths.length - 1; slider.value = 2;
+  slider.max = data.strengths.length - 1; slider.value = Math.max(0, data.strengths.indexOf(start));
   slider.oninput = draw;
   for (const r of box.querySelectorAll("[name=dots-hide]")) r.onchange = () => { hide = r.value; draw(); };
   addEventListener("resize", draw);
