@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Speed check</title>
+<style>@font-face{font-family:DevA;src:url(/fonts/opensans/OpenSans[wdth,wght].ttf)}</style>
+<script type="module">
+import * as ort from "/ort/ort.wasm.min.mjs"; import { loadReader } from "/web/reader.js";
+ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = "/ort/";
+await document.fonts.load("32px DevA"); const t0 = performance.now(), r = await loadReader({ ort, base: "/web/" }), load = performance.now() - t0, out = [];
+const T = [["(415) 555-0137", "phone"], ["Mira Oakfield", "name"], ["4000 1234 5678 9017", "card"], ["mira.oakfield@example.com", "email"], ["K7PQ-93XM", "code"], ["1420 Maple Street, Apt 4", "address"]];
+for (const [t, kind] of T) for (const [hide, strength] of [["gauss", .1], ["gauss", .2], ["blocks", .25], ["blocks", .4]]) {
+  const ms = []; let a; for (let i = 0; i < 6; i++) { a = await r.attackTyped(t, { font: "DevA", fontPx: 32, hide, strength, kind }); ms.push(a.ms); }
+  ms.shift(); ms.sort((x, y) => x - y); out.push({ t, best: a.best, hide, strength, left: a.left, ms: ms[2], net: a.networkMs, dec: a.decodeMs, max: ms[4], conf: a.chars.map(c => +c.confidence.toFixed(2)) }); }
+window.result = { load, out };
+</script>

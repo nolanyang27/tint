@@ -1,0 +1,757 @@
+[
+ {
+  "family": "Lato",
+  "dir": "lato",
+  "split": "train15",
+  "files": [
+   "Lato-Bold.ttf",
+   "Lato-Medium.ttf",
+   "Lato-Regular.ttf",
+   "Lato-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/lato"
+ },
+ {
+  "family": "Montserrat",
+  "dir": "montserrat",
+  "split": "train15",
+  "files": [
+   "Montserrat[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/montserrat"
+ },
+ {
+  "family": "Poppins",
+  "dir": "poppins",
+  "split": "train15",
+  "files": [
+   "Poppins-Bold.ttf",
+   "Poppins-Medium.ttf",
+   "Poppins-Regular.ttf",
+   "Poppins-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/poppins"
+ },
+ {
+  "family": "IBM Plex Sans",
+  "dir": "ibmplexsans",
+  "split": "train15",
+  "files": [
+   "IBMPlexSans[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/ibmplexsans"
+ },
+ {
+  "family": "Source Sans 3",
+  "dir": "sourcesans3",
+  "split": "train15",
+  "files": [
+   "SourceSans3[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/sourcesans3"
+ },
+ {
+  "family": "DM Sans",
+  "dir": "dmsans",
+  "split": "train15",
+  "files": [
+   "DMSans[opsz,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/dmsans"
+ },
+ {
+  "family": "PT Sans",
+  "dir": "ptsans",
+  "split": "train15",
+  "files": [
+   "PT_Sans-Web-Bold.ttf",
+   "PT_Sans-Web-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/ptsans"
+ },
+ {
+  "family": "Fira Sans",
+  "dir": "firasans",
+  "split": "train15",
+  "files": [
+   "FiraSans-Bold.ttf",
+   "FiraSans-Medium.ttf",
+   "FiraSans-Regular.ttf",
+   "FiraSans-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/firasans"
+ },
+ {
+  "family": "Karla",
+  "dir": "karla",
+  "split": "train15",
+  "files": [
+   "Karla[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/karla"
+ },
+ {
+  "family": "Rubik",
+  "dir": "rubik",
+  "split": "train15",
+  "files": [
+   "Rubik[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/rubik"
+ },
+ {
+  "family": "Barlow",
+  "dir": "barlow",
+  "split": "train15",
+  "files": [
+   "Barlow-Bold.ttf",
+   "Barlow-Medium.ttf",
+   "Barlow-Regular.ttf",
+   "Barlow-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+ },
+ {
+  "family": "Merriweather",
+  "dir": "merriweather",
+  "split": "train15",
+  "files": [
+   "Merriweather[opsz,wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/merriweather"
+ },
+ {
+  "family": "Lora",
+  "dir": "lora",
+  "split": "train15",
+  "files": [
+   "Lora[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/lora"
+ },
+ {
+  "family": "JetBrains Mono",
+  "dir": "jetbrainsmono",
+  "split": "train15",
+  "files": [
+   "JetBrainsMono[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/jetbrainsmono"
+ },
+ {
+  "family": "Courier Prime",
+  "dir": "courierprime",
+  "split": "train15",
+  "files": [
+   "CourierPrime-Bold.ttf",
+   "CourierPrime-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/courierprime"
+ },
+ {
+  "family": "Mulish",
+  "dir": "mulish",
+  "split": "trainmore",
+  "files": [
+   "Mulish[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/mulish"
+ },
+ {
+  "family": "Cabin",
+  "dir": "cabin",
+  "split": "trainmore",
+  "files": [
+   "Cabin[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/cabin"
+ },
+ {
+  "family": "Public Sans",
+  "dir": "publicsans",
+  "split": "trainmore",
+  "files": [
+   "PublicSans[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/publicsans"
+ },
+ {
+  "family": "Libre Franklin",
+  "dir": "librefranklin",
+  "split": "trainmore",
+  "files": [
+   "LibreFranklin[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/librefranklin"
+ },
+ {
+  "family": "Manrope",
+  "dir": "manrope",
+  "split": "trainmore",
+  "files": [
+   "Manrope[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/manrope"
+ },
+ {
+  "family": "Outfit",
+  "dir": "outfit",
+  "split": "trainmore",
+  "files": [
+   "Outfit[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/outfit"
+ },
+ {
+  "family": "Urbanist",
+  "dir": "urbanist",
+  "split": "trainmore",
+  "files": [
+   "Urbanist[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/urbanist"
+ },
+ {
+  "family": "Plus Jakarta Sans",
+  "dir": "plusjakartasans",
+  "split": "trainmore",
+  "files": [
+   "PlusJakartaSans[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/plusjakartasans"
+ },
+ {
+  "family": "Lexend",
+  "dir": "lexend",
+  "split": "trainmore",
+  "files": [
+   "Lexend[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/lexend"
+ },
+ {
+  "family": "Titillium Web",
+  "dir": "titilliumweb",
+  "split": "trainmore",
+  "files": [
+   "TitilliumWeb-Bold.ttf",
+   "TitilliumWeb-Regular.ttf",
+   "TitilliumWeb-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/titilliumweb"
+ },
+ {
+  "family": "Archivo",
+  "dir": "archivo",
+  "split": "trainmore",
+  "files": [
+   "Archivo[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/archivo"
+ },
+ {
+  "family": "Overpass",
+  "dir": "overpass",
+  "split": "trainmore",
+  "files": [
+   "Overpass[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/overpass"
+ },
+ {
+  "family": "Exo 2",
+  "dir": "exo2",
+  "split": "trainmore",
+  "files": [
+   "Exo2[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/exo2"
+ },
+ {
+  "family": "Signika",
+  "dir": "signika",
+  "split": "trainmore",
+  "files": [
+   "Signika[GRAD,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/signika"
+ },
+ {
+  "family": "Oxygen",
+  "dir": "oxygen",
+  "split": "trainmore",
+  "files": [
+   "Oxygen-Bold.ttf",
+   "Oxygen-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/oxygen"
+ },
+ {
+  "family": "Quicksand",
+  "dir": "quicksand",
+  "split": "trainmore",
+  "files": [
+   "Quicksand[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/quicksand"
+ },
+ {
+  "family": "Nunito",
+  "dir": "nunito",
+  "split": "trainmore",
+  "files": [
+   "Nunito[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/nunito"
+ },
+ {
+  "family": "Raleway",
+  "dir": "raleway",
+  "split": "trainmore",
+  "files": [
+   "Raleway[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/raleway"
+ },
+ {
+  "family": "Sora",
+  "dir": "sora",
+  "split": "trainmore",
+  "files": [
+   "Sora[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/sora"
+ },
+ {
+  "family": "Space Grotesk",
+  "dir": "spacegrotesk",
+  "split": "trainmore",
+  "files": [
+   "SpaceGrotesk[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/spacegrotesk"
+ },
+ {
+  "family": "Noto Serif",
+  "dir": "notoserif",
+  "split": "trainmore",
+  "files": [
+   "NotoSerif[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/notoserif"
+ },
+ {
+  "family": "EB Garamond",
+  "dir": "ebgaramond",
+  "split": "trainmore",
+  "files": [
+   "EBGaramond[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/ebgaramond"
+ },
+ {
+  "family": "Crimson Pro",
+  "dir": "crimsonpro",
+  "split": "trainmore",
+  "files": [
+   "CrimsonPro[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/crimsonpro"
+ },
+ {
+  "family": "Playfair Display",
+  "dir": "playfairdisplay",
+  "split": "trainmore",
+  "files": [
+   "PlayfairDisplay[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/playfairdisplay"
+ },
+ {
+  "family": "Libre Baskerville",
+  "dir": "librebaskerville",
+  "split": "trainmore",
+  "files": [
+   "LibreBaskerville[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/librebaskerville"
+ },
+ {
+  "family": "Zilla Slab",
+  "dir": "zillaslab",
+  "split": "trainmore",
+  "files": [
+   "ZillaSlab-Bold.ttf",
+   "ZillaSlab-Medium.ttf",
+   "ZillaSlab-Regular.ttf",
+   "ZillaSlab-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/zillaslab"
+ },
+ {
+  "family": "IBM Plex Mono",
+  "dir": "ibmplexmono",
+  "split": "trainmore",
+  "files": [
+   "IBMPlexMono-Bold.ttf",
+   "IBMPlexMono-Medium.ttf",
+   "IBMPlexMono-Regular.ttf",
+   "IBMPlexMono-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/ibmplexmono"
+ },
+ {
+  "family": "Source Code Pro",
+  "dir": "sourcecodepro",
+  "split": "trainmore",
+  "files": [
+   "SourceCodePro[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/sourcecodepro"
+ },
+ {
+  "family": "Space Mono",
+  "dir": "spacemono",
+  "split": "trainmore",
+  "files": [
+   "SpaceMono-Bold.ttf",
+   "SpaceMono-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/spacemono"
+ },
+ {
+  "family": "Inconsolata",
+  "dir": "inconsolata",
+  "split": "trainmore",
+  "files": [
+   "Inconsolata[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/inconsolata"
+ },
+ {
+  "family": "Comic Neue",
+  "dir": "comicneue",
+  "split": "trainmore",
+  "files": [
+   "ComicNeue-Bold.ttf",
+   "ComicNeue-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/comicneue"
+ },
+ {
+  "family": "Atkinson Hyperlegible",
+  "dir": "atkinsonhyperlegible",
+  "split": "trainmore",
+  "files": [
+   "AtkinsonHyperlegible-Bold.ttf",
+   "AtkinsonHyperlegible-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible"
+ },
+ {
+  "family": "Assistant",
+  "dir": "assistant",
+  "split": "trainmore",
+  "files": [
+   "Assistant[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/assistant"
+ },
+ {
+  "family": "Varela Round",
+  "dir": "varelaround",
+  "split": "trainmore",
+  "files": [
+   "VarelaRound-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/varelaround"
+ },
+ {
+  "family": "Carlito",
+  "dir": "carlito",
+  "split": "trainmore",
+  "files": [
+   "Carlito-Bold.ttf",
+   "Carlito-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/carlito"
+ },
+ {
+  "family": "Tinos",
+  "dir": "tinos",
+  "split": "trainmore",
+  "files": [
+   "Tinos-Bold.ttf",
+   "Tinos-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/tinos"
+ },
+ {
+  "family": "Gelasio",
+  "dir": "gelasio",
+  "split": "trainmore",
+  "files": [
+   "Gelasio[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/gelasio"
+ },
+ {
+  "family": "Red Hat Display",
+  "dir": "redhatdisplay",
+  "split": "trainmore",
+  "files": [
+   "RedHatDisplay[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/redhatdisplay"
+ },
+ {
+  "family": "Red Hat Text",
+  "dir": "redhattext",
+  "split": "trainmore",
+  "files": [
+   "RedHatText[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/redhattext"
+ },
+ {
+  "family": "Be Vietnam Pro",
+  "dir": "bevietnampro",
+  "split": "trainmore",
+  "files": [
+   "BeVietnamPro-Bold.ttf",
+   "BeVietnamPro-Medium.ttf",
+   "BeVietnamPro-Regular.ttf",
+   "BeVietnamPro-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bevietnampro"
+ },
+ {
+  "family": "Epilogue",
+  "dir": "epilogue",
+  "split": "trainmore",
+  "files": [
+   "Epilogue[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/epilogue"
+ },
+ {
+  "family": "Onest",
+  "dir": "onest",
+  "split": "trainmore",
+  "files": [
+   "Onest[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/onest"
+ },
+ {
+  "family": "Instrument Sans",
+  "dir": "instrumentsans",
+  "split": "trainmore",
+  "files": [
+   "InstrumentSans[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/instrumentsans"
+ },
+ {
+  "family": "Schibsted Grotesk",
+  "dir": "schibstedgrotesk",
+  "split": "trainmore",
+  "files": [
+   "SchibstedGrotesk[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/schibstedgrotesk"
+ },
+ {
+  "family": "Hanken Grotesk",
+  "dir": "hankengrotesk",
+  "split": "trainmore",
+  "files": [
+   "HankenGrotesk[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/hankengrotesk"
+ },
+ {
+  "family": "Open Sans",
+  "dir": "opensans",
+  "split": "dev",
+  "files": [
+   "OpenSans[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/opensans"
+ },
+ {
+  "family": "Work Sans",
+  "dir": "worksans",
+  "split": "dev",
+  "files": [
+   "WorkSans[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/worksans"
+ },
+ {
+  "family": "Albert Sans",
+  "dir": "albertsans",
+  "split": "dev",
+  "files": [
+   "AlbertSans[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/albertsans"
+ },
+ {
+  "family": "PT Serif",
+  "dir": "ptserif",
+  "split": "dev",
+  "files": [
+   "PT_Serif-Web-Bold.ttf",
+   "PT_Serif-Web-Regular.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/ptserif"
+ },
+ {
+  "family": "Arimo",
+  "dir": "arimo",
+  "split": "test",
+  "files": [
+   "Arimo[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/arimo"
+ },
+ {
+  "family": "Inter",
+  "dir": "inter",
+  "split": "test",
+  "files": [
+   "Inter[opsz,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/inter"
+ },
+ {
+  "family": "Roboto",
+  "dir": "roboto",
+  "split": "test",
+  "files": [
+   "Roboto[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/roboto"
+ },
+ {
+  "family": "Source Serif 4",
+  "dir": "sourceserif4",
+  "split": "test",
+  "files": [
+   "SourceSerif4[opsz,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/sourceserif4"
+ },
+ {
+  "family": "Figtree",
+  "dir": "figtree",
+  "split": "sealed",
+  "files": [
+   "Figtree[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/figtree"
+ },
+ {
+  "family": "Asap",
+  "dir": "asap",
+  "split": "sealed",
+  "files": [
+   "Asap[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/asap"
+ },
+ {
+  "family": "Bitter",
+  "dir": "bitter",
+  "split": "sealed",
+  "files": [
+   "Bitter[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bitter"
+ },
+ {
+  "family": "Hind",
+  "dir": "hind",
+  "split": "sealed",
+  "files": [
+   "Hind-Bold.ttf",
+   "Hind-Medium.ttf",
+   "Hind-Regular.ttf",
+   "Hind-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/hind"
+ }
+]
