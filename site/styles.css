@@ -148,6 +148,7 @@ h1:focus { outline: none; }
 .dots-row input[type=range]::-webkit-slider-runnable-track { background: #a9b8e2; }
 .dots-row input[type=range]::-moz-range-track { background: #a9b8e2; }
 .dots-row output { flex: none; min-width: 205px; font-variant-numeric: tabular-nums; }
+#dots-low { margin: 12px 0 0; color: var(--marker); font-weight: 600; }
 .thousand #dots-note { margin: 12px 0 0; color: #d3dcf4; font-size: 16px; }
 .thousand :focus-visible { outline-color: var(--marker); }
 #results dl { display: grid; gap: 22px; margin: 18px 0 0; }

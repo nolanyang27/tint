@@ -68,10 +68,11 @@ export function startTry(config, ready) {
   }
   function say(r) {
     const truth = s.text;
-    if (r.best === truth) return "Our AI read it exactly, from the blurred picture alone.";
-    const plain = s => s.replace(/[^\p{L}\p{N}]/gu, ""), a = plain(truth), n = a.length, right = lcs(a, plain(r.best));   // only letters and digits count
-    const digits = /^\d+$/.test(a);
-    if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "letters and digits"}. Fuller yellow means surer.`;
+    if (r.best === truth) return r.left <= config.trustCountsUpTo ? "Our AI read it exactly, from the blurred picture alone." : "Our AI's best guess is exactly right, though it isn't sure of it.";
+    // Digits are counted alone when the rest is only punctuation, and each one has to be in its place.
+    const digits = !/\p{L}/u.test(truth), plain = s => s.replace(digits ? /\D/g : /\s/g, ""), a = plain(truth), b = plain(r.best), n = a.length;
+    const right = a.length === b.length ? [...a].filter((c, i) => c === b[i]).length : lcs(a, b);
+    if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "characters"}. Fuller yellow means surer.`;
     return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : "Our AI can't read this one. A stronger attack might.";
   }
 

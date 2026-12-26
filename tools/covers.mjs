@@ -1,0 +1,65 @@
+// Covers blurred text on many backgrounds and looks for anything left outside the cover.
+// Writes docs/cover-test.md. Usage: node tools/covers.mjs http://localhost:8123
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync } from "node:fs";
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)("playwright");
+const site = process.argv[2] ?? "http://localhost:8123", strengths = [0, 0.15, 0.29, 0.54, 0.75, 1.07, 2.14];
+const browser = await chromium.launch();
+const run = async strength => {
+  const page = await browser.newPage();
+  await page.route("**/_src/**", r => r.fulfill({ contentType: "text/javascript", body: readFileSync(new URL("../src/" + r.request().url().split("/_src/")[1], import.meta.url)) }));
+  await page.goto(site + "/licenses/archivo-OFL.txt");
+  const rows = await page.evaluate(async strength => {
+    const { coverArea } = await import("/_src/js/cover.js"), cover = (await (await fetch("/config.json")).json()).cover;
+    document.fonts.add(await new FontFace("Sample", "url(/fonts/open-sans.woff2)").load());
+    const W = 1000, H = 900, X = 180, Y = 450, px = 28, out = [];
+    const canvas = new OffscreenCanvas(W, H), g = canvas.getContext("2d", { willReadFrequently: true });
+    const words = ["Al Yu", "Peggy Joyce", "Mara Ellison", "Bartholomew Fitzgerald", "(415) 555-0137"];
+    const scenes = { "plain white": ["#fff", "#1c2330"], "dark mode": ["#17181c", "#e8e8ee"], "chat bubble": ["#fff", "#111"], "tall chat bubble": ["#fff", "#111"], "table with lines": ["#fff", "#222"], "saved as JPEG": ["#fff", "#1c2330"], "soft gradient": [null, "#222"] };
+    for (const [scene, [paper, ink]] of Object.entries(scenes)) for (const loose of [false, true]) for (const shape of ["line", "box"]) for (const text of words) {
+      g.filter = "none"; g.font = `${px}px Sample`;
+      if (paper) g.fillStyle = paper; else { const fade = g.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, "#fff"); fade.addColorStop(1, "#e8eefc"); g.fillStyle = fade; }
+      g.fillRect(0, 0, W, H);
+      const wide = g.measureText(text).width, bubble = { "chat bubble": [52, 84], "tall chat bubble": [140, 260] }[scene];
+      if (bubble) { g.fillStyle = "#d9e6ff"; g.beginPath(); g.roundRect(X - 18, Y - bubble[0], wide + 36, bubble[1], 18); g.fill(); }
+      if (scene === "table with lines") { g.fillStyle = "#ccc"; for (const x of [160, X + 400, 900]) g.fillRect(x, 0, 1, H); for (let y = 5; y < H; y += 60) g.fillRect(0, y, W, 1); }
+      const before = g.getImageData(0, 0, W, H).data.slice();
+      if (strength) g.filter = `blur(${strength * px}px)`;
+      g.fillStyle = ink; g.fillText(text, X, Y); g.filter = "none";
+      if (scene === "saved as JPEG") g.drawImage(await createImageBitmap(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 })), 0, 0);
+      const picture = g.getImageData(0, 0, W, H), d = picture.data;
+      const mark = loose ? { x: X - 14, y: Y - 32, w: Math.ceil(wide + 28), h: 42 } : { x: X - 2, y: Y - 22, w: Math.ceil(wide + 4), h: 28 };
+      const a = coverArea(picture, mark, { ...cover, shape });
+      // Around a bubble even the bubble's own edge counts as a trace, since its width gives the length away.
+      const clean = i => bubble || scene === "saved as JPEG" ? 255 : before[i], slack = scene === "saved as JPEG" ? 1 : 0;
+      let traces = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (y >= a.y && y < a.y + a.h && x >= a.x && x < a.x + a.w) continue;
+        const i = 4 * (y * W + x);
+        if ([0, 1, 2].some(k => Math.abs(d[i + k] - clean(i + k)) > slack)) traces++;
+      }
+      out.push({ scene, says: a.sure && !a.framed, traces });
+    }
+    return out;
+  }, strength);
+  await page.close();
+  return rows.map(r => ({ ...r, strength }));
+};
+const all = [];
+for (let i = 0; i < strengths.length; i += 4) all.push(...(await Promise.all(strengths.slice(i, i + 4).map(run))).flat());
+await browser.close();
+const says = all.filter(r => r.says), bad = says.filter(r => r.traces), names = [...new Set(all.map(r => r.scene))];
+const cell = (scene, strength) => { const a = all.filter(r => r.scene === scene && r.strength === strength), s = a.filter(r => r.says); return `${s.length} / ${s.filter(r => r.traces).length}`; };
+const table = [`| Background | ${strengths.map(s => `Blur ${s}`).join(" | ")} |`, `|---|${strengths.map(() => "---").join("|")}|`, ...names.map(n => `| ${n} | ${strengths.map(s => cell(n, s)).join(" | ")} |`)].join("\n");
+writeFileSync(new URL("../docs/cover-test.md", import.meta.url), `# Does anything show around the cover?
+
+Written by \`tools/covers.mjs\`. It draws five made-up secrets on seven backgrounds, blurs them, draws a tight and a loose box, and covers them with both cover shapes. Then it compares every pixel outside the cover with the picture before the text was added. For pictures saved as JPEG, which adds noise of its own, a difference of one brightness level out of 255 is ignored.
+
+**${all.length} pictures. The site said "Covered" for ${says.length}. Of those, ${bad.length} had a pixel of the text left outside the cover.** For the other ${all.length - says.length} the site said the edges still needed a look, which is what it should do when a shape or a busy edge might show.
+
+Each cell is how often the site said "Covered", out of 20, and how many of those had traces. Blur is sigma over font size.
+
+${table}
+`);
+console.log(all.length, "pictures,", says.length, "called covered,", bad.length, "with traces");
+for (const r of bad.slice(0, 5)) console.log(r);

@@ -49,8 +49,12 @@
   "tools": {
     "gauss": [
       {
-        "name": "GIMP",
-        "strength": 0.11
+        "name": "Greenshot",
+        "strength": 0.08
+      },
+      {
+        "name": "swappy 2x",
+        "strength": 0.27
       },
       {
         "name": "swappy",
@@ -62,6 +66,14 @@
       }
     ],
     "blocks": [
+      {
+        "name": "Greenshot 2x",
+        "strength": 0.18
+      },
+      {
+        "name": "Satty 2x",
+        "strength": 0.29
+      },
       {
         "name": "Greenshot",
         "strength": 0.36
@@ -76,7 +88,7 @@
       }
     ]
   },
-  "toolsNote": "Default settings read from each tool's code, on 14-pixel text.",
+  "toolsNote": "Default settings read from each tool's code, on 14-pixel text, or 28 on a 2x screen.",
   "cover": {
     "color": [
       27,

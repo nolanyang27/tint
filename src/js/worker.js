@@ -33,9 +33,9 @@ async function boot({ fonts }) {
 }
 
 // The attacker does not know the text size either, so try several and keep the likeliest one.
-async function risk({ gray, w, h, kind }) {
+async function risk({ gray, w, h, box, kind }) {
   let best = null, ms = 0;
-  for (const c of lineCrops(gray, w, h)) {
+  for (const c of lineCrops(gray, w, h, box)) {
     const r = await reader.riskOnly(c.gray, c.w, c.h, c.fontPx, kind);
     ms += r.ms;
     if (!best || r.fit > best.fit) best = { left: r.left, total: r.total, fit: r.fit };

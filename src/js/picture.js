@@ -7,9 +7,10 @@ import { stamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 const MOST_PIXELS = 16e6;
 // One plane of brightness. Colored text can match its background in gray, so use the channel where it stands out most.
-function planeOf(d) {
+// The drawn box decides which channel that is, and the same one is read a little way around it.
+function planeOf(d, w, box) {
   const mix = [[0.299, 0.587, 0.114], [1, 0, 0], [0, 1, 0], [0, 0, 1]], planes = mix.map(([r, g, b]) => Float32Array.from({ length: d.length / 4 }, (_, i) => Math.round(r * d[4 * i] + g * d[4 * i + 1] + b * d[4 * i + 2])));
-  const range = planes.map(p => { let lo = 255, hi = 0; for (const v of p) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; });
+  const range = planes.map(p => { let lo = 255, hi = 0; for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) { const v = p[y * w + x]; if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; });
   const best = range.indexOf(Math.max(...range));
   return planes[range[best] > 1.3 * range[0] ? best : 0];
 }
@@ -60,8 +61,11 @@ export function startPicture(config, ready) {
 
   const measure = latest(async () => {
     if (ai !== "ready" || !mark || covered) return;
-    const m = mark, k = kind.value;
-    const r = await ask("risk", { gray: planeOf(wx.getImageData(m.x, m.y, m.w, m.h).data), w: m.w, h: m.h, kind: k });
+    const m = mark, k = kind.value, out = Math.round(Math.max(40, 1.5 * m.h));
+    if (!m.w || !m.h) return;
+    const x0 = Math.max(0, m.x - out), y0 = Math.max(0, m.y - out), w = Math.min(work.width, m.x + m.w + out) - x0, h = Math.min(work.height, m.y + m.h + out) - y0;
+    const box = { x: m.x - x0, y: m.y - y0, w: m.w, h: m.h };
+    const r = await ask("risk", { gray: planeOf(wx.getImageData(x0, y0, w, h).data, w, box), w, h, box, kind: k });
     if (m !== mark || covered) return;
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
     else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Try a tighter box, and cover it either way.`; }

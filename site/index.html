@@ -33,7 +33,7 @@
   <div class="top">
     <div class="address">
       <h1 tabindex="-1">Blurred text can still be read</h1>
-      <p>For anyone who blurs part of a screenshot before sharing it. Type a secret, drag the slider, and watch our AI read it back on your own device. You can also <a href="#picture">check your own screenshot</a>.</p>
+      <p>For anyone who blurs part of a screenshot before sharing it. Type a secret, drag the slider, and see how many guesses our AI needs to read it back. Then cover it so even its length is hidden, or <a href="#picture">check your own screenshot</a>.</p>
     </div>
     <div class="stamp" id="try-stamp"></div>
   </div>
@@ -64,7 +64,7 @@
       </div>
       <input id="strength" type="range" aria-label="Strength">
       <div class="ticks" id="ticks"></div>
-      <p class="hint">The names mark where those apps start. Only a solid cover is safe.</p>
+      <p class="hint">The names mark where those apps start, and 2x means a sharp screen. Only a solid cover is safe.</p>
     </div>
     <div class="field face">
       <label for="font">Typeface</label>
@@ -133,12 +133,13 @@
       <input id="dots-strength" type="range" min="0" step="1" aria-label="Strength">
       <output id="dots-out" for="dots-strength"></output>
     </div>
+    <p id="dots-low" hidden>A dark dot doesn't mean safe. Our AI missed it, and a stronger one might not.</p>
     <p id="dots-note"></p>
   </div>
   <div id="results"></div>
   <div class="lengths">
     <h2>A tight black box still leaks</h2>
-    <p>The width of a box tells an attacker how long the secret is. In one study, a tight box put the hidden surname in the attacker's top ten half the time. <a href="https://www.preprints.org/manuscript/202612.0270">Vasa, 2026 preprint</a></p>
+    <p>The width of a box tells an attacker how long the secret is. In one study, a tight box put the hidden surname in the attacker's top ten up to half the time. Even without knowing the font, it was 38%. <a href="https://www.preprints.org/manuscript/202612.0270">Vasa, 2026 preprint</a></p>
     <div class="pair">
       <figure><div class="bars" id="tight"></div><figcaption>Boxes cut to fit. Three names, three widths.</figcaption></figure>
       <figure><div class="bars" id="fixed"></div><figcaption>Our cover. Three names, one cover.</figcaption></figure>

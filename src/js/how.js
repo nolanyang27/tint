@@ -80,6 +80,7 @@ async function thousand(recorded, start) {
     const pct = Math.round(data.strengths[k] * 100);
     $("dots-count").textContent = `${n.toLocaleString("en-US")} of ${data.n.toLocaleString("en-US")} read exactly`;
     $("dots-out").textContent = `${hide === "gauss" ? "Blur" : "Blocks"} ${pct}% of letter size`;
+    $("dots-low").hidden = n > data.n / 10;
     slider.setAttribute("aria-valuetext", `${pct} percent of letter size, ${n} of ${data.n} read exactly`);
   }
   slider.max = data.strengths.length - 1; slider.value = Math.max(0, data.strengths.indexOf(start));
