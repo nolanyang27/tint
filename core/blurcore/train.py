@@ -18,7 +18,7 @@ def collate(items):
             torch.tensor([IDX[c] for _, s in items for c in s]), torch.tensor([len(s) for _, s in items]))
 
 class Stream(torch.utils.data.IterableDataset):
-    def __init__(self, fonts, bs, top, seed): self.fonts, self.bs, self.top, self.seed = fonts, bs, top, seed
+    def __init__(self, fonts, bs, top, seed, vary): self.fonts, self.bs, self.top, self.seed, self.vary = fonts, bs, top, seed, vary
     def __iter__(self):
         torch.set_num_threads(1)
         wi = torch.utils.data.get_worker_info(); seed = self.seed + 1000 * (wi.id if wi else 0) + int(time.time()) % 100000
@@ -26,7 +26,7 @@ class Stream(torch.utils.data.IterableDataset):
         while True:
             items = []
             while len(items) < 8 * self.bs:
-                _, s = secrets.draw(); x, _ = sample(s, fams[rng.integers(len(fams))], rng, *random_hide(rng, self.top.item()))
+                _, s = secrets.draw(); x, _ = sample(s, fams[rng.integers(len(fams))], rng, *random_hide(rng, self.top.item(), self.vary), vary=self.vary)
                 if steps(x.shape[1]) >= len(s) + sum(a == b for a, b in zip(s, s[1:])): items.append((x, s))
             items.sort(key=lambda t: t[0].shape[1])
             for j in rng.permutation(8): yield collate(items[j * self.bs:(j + 1) * self.bs])
@@ -50,16 +50,16 @@ def quick_dev(model, n=96):
         for i in range(n):
             _, s = m.draw(KINDS[i % 7]); items.append((sample(s, fams[i % 4], rng, kind, st, hard=False)[0], s))
         x, nx, _, _ = collate(items)
-        with torch.no_grad(), torch.autocast("cpu", torch.bfloat16): y = model(x)
+        with torch.no_grad(), torch.autocast("cpu", torch.bfloat16): y = model(x, nx * 2)
         g = greedy(y, nx); res[f"{kind}{st}"] = round(sum(a == s for a, (_, s) in zip(g, items)) / n, 3)
     return res
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--name"); a.add_argument("--fonts", default="train15"); a.add_argument("--minutes", type=float)
-    a.add_argument("--bs", type=int, default=64); a.add_argument("--lr", type=float, default=2e-3); a.add_argument("--init"); a.add_argument("--resume", action="store_true")
+    a.add_argument("--bs", type=int, default=64); a.add_argument("--lr", type=float, default=2e-3); a.add_argument("--init"); a.add_argument("--vary", action="store_true"); a.add_argument("--cfg", default="{}"); a.add_argument("--resume", action="store_true")
     a.add_argument("--threads", type=int, default=3); a.add_argument("--ramp", type=float, default=.15); a = a.parse_args()
     torch.set_num_threads(a.threads); out = RUNS / a.name; out.mkdir(parents=True, exist_ok=True)
-    model = Reader().to(memory_format=torch.channels_last); ema = copy.deepcopy(model)
+    model = Reader(**json.loads(a.cfg)).to(memory_format=torch.channels_last); ema = copy.deepcopy(model)
     decay = [p for p in model.parameters() if p.ndim > 1]; rest = [p for p in model.parameters() if p.ndim <= 1]
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": .02}, {"params": rest, "weight_decay": 0}], a.lr, betas=(.9, .98))
     step, used = 0, 0.0
@@ -67,7 +67,7 @@ def main():
     if a.resume and (out / "last.pt").exists():
         c = torch.load(out / "last.pt", weights_only=True); model.load_state_dict(c["model"]); ema.load_state_dict(c["ema"]); opt.load_state_dict(c["opt"]); step, used = c["step"], c["used"]
     top = torch.tensor(1.0 if a.init else .35).share_memory_()
-    dl = iter(torch.utils.data.DataLoader(Stream(a.fonts.split(","), a.bs, top, 1), batch_size=None, num_workers=1, prefetch_factor=24))
+    dl = iter(torch.utils.data.DataLoader(Stream(a.fonts.split(","), a.bs, top, 1, a.vary), batch_size=None, num_workers=1, prefetch_factor=24))
     total, t0, tl, run, seen = a.minutes * 60, time.time(), time.time(), 0.0, 0
     log = open(out / "log.txt", "a"); say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush())
     def save(): 
@@ -80,8 +80,9 @@ def main():
         lr = a.lr * min(1, (step + 1) / 400) * (.02 + .98 * .5 * (1 + math.cos(math.pi * p)))
         for g in opt.param_groups: g["lr"] = lr
         x, nx, y, ny = next(dl); model.train()
-        with torch.autocast("cpu", torch.bfloat16): z = model(x.to(memory_format=torch.channels_last))
-        loss = F.ctc_loss(F.log_softmax(z.float(), -1).transpose(0, 1), y, nx, ny, zero_infinity=True)
+        with torch.autocast("cpu", torch.bfloat16): z = model(x.to(memory_format=torch.channels_last), nx * 2, bool(model.look))
+        ctc = lambda z: F.ctc_loss(F.log_softmax(z.float(), -1).transpose(0, 1), y, nx, ny, zero_infinity=True)
+        loss = .75 * ctc(z[0]) + .25 * ctc(z[1]) if model.look else ctc(z)
         opt.zero_grad(); loss.backward(); gn = torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
         if not torch.isfinite(gn): say(f"skip {step}"); continue
         opt.step(); step += 1; run += loss.item(); seen += len(ny)
@@ -91,7 +92,7 @@ def main():
                 e.lerp_(m, 1 - d) if e.is_floating_point() else e.copy_(m)
         if step % 250 == 0:
             say(f"{step} p={p:.3f} loss={run / 250:.3f} lr={lr:.1e} top={top.item():.2f} {seen / (time.time() - tl):.0f}/s"); run, seen, tl = 0.0, 0, time.time()
-        if step % 1500 == 0: say(f"  dev {json.dumps(quick_dev(ema))}"); tl = time.time()
+        if step % 2500 == 0: say(f"  dev {json.dumps(quick_dev(ema))}"); tl = time.time()
         if time.time() - last_save > 240: save(); last_save = time.time()
     save(); say(f"done {step} dev {json.dumps(quick_dev(ema))}")
 if __name__ == "__main__": main()

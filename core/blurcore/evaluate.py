@@ -10,25 +10,26 @@ from .made_up import KINDS, MadeUp
 from .model import Reader, steps
 from .picture import families, sample
 from .train import RUNS, collate, greedy
-GRID = [("gauss", s) for s in (.1, .15, .2, .25, .3)] + [("blocks", s) for s in (.15, .2, .25, .3, .36, .5)]
+GRID = [("gauss", s) for s in (.1, .15, .2, .25)] + [("blocks", s) for s in (.15, .2, .25, .3)]
+REAL = [("gauss", .29, 28), ("gauss", .54, 14), ("blocks", .39, 28), ("blocks", .57, 14)]   # medians of real tools: 2x screen, normal screen
 K1_KINDS = ["phone", "card", "code", "name", "email", "address", "random"]
 
 def load(run, which="ema"):
     c = torch.load(RUNS / run / "last.pt", weights_only=True); m = Reader(**c["cfg"]); m.load_state_dict(c[which]); return m.eval()
 
-def pictures(split, hide_kind, strength, n, seed=11, kinds=K1_KINDS, hard=False, fams=None, jpeg=None):
+def pictures(split, hide_kind, strength, n, seed=11, kinds=K1_KINDS, hard=False, fams=None, jpeg=None, size=None):
     fams = fams or families(split); rng = np.random.default_rng([seed, int(strength * 1000), len(hide_kind)]); m = MadeUp(split, f"{seed}{hide_kind}{strength}")
     out = []
     for i in range(n):
         k = kinds[i % len(kinds)]; _, s = m.draw(k); f = fams[(i // len(kinds)) % len(fams)]
-        x, _ = sample(s, f, rng, hide_kind, strength, hard=hard, jpeg=jpeg); out.append(dict(kind=k, text=s, font=f["family"], x=x))
+        x, _ = sample(s, f, rng, hide_kind, strength, hard=hard, jpeg=jpeg, size=size); out.append(dict(kind=k, text=s, font=f["family"], x=x))
     return out
 
 def scores(model, items, bs=64):
     o = sorted(range(len(items)), key=lambda i: items[i]["x"].shape[1])
     for a in range(0, len(o), bs):
         b = [items[i] for i in o[a:a + bs]]; x, nx, _, _ = collate([(t["x"], t["text"]) for t in b])
-        with torch.no_grad(), torch.autocast("cpu", torch.bfloat16): y = model(x).float()
+        with torch.no_grad(), torch.autocast("cpu", torch.bfloat16): y = model(x, nx * 2).float()
         for t, z, k, g in zip(b, y.numpy(), nx.tolist(), greedy(y, nx)): t["z"], t["greedy"] = z[:k].copy(), g
     return items
 
@@ -60,12 +61,12 @@ def main():
     with mp.get_context("fork").Pool(a.threads) as pool:
         print(f"run={a.run} split={a.split} n={a.n} per row  fonts={[f['family'] for f in families(a.split)]}")
         print("hide    share  no-rule  with-format [95% range]  char-err | " + " ".join(f"{k[:6]:>6}" for k in K1_KINDS) + " | by font")
-        for hk, st in GRID:
-            it = decode_all(scores(model, pictures(a.split, hk, st, a.n, hard=a.hard, jpeg=a.jpeg)), pool)
+        for hk, st, size in [(*g, None) for g in GRID] + REAL:
+            it = decode_all(scores(model, pictures(a.split, hk, st, a.n, hard=a.hard, jpeg=a.jpeg, size=size)), pool)
             ok = np.array([t["best"] == t["text"] for t in it]); g = np.mean([t["greedy"] == t["text"] for t in it]); lo, hi = wilson(ok.sum(), len(ok))
             cer = np.mean([edit(t["greedy"], t["text"]) / len(t["text"]) for t in it])
             by = lambda key: {v: float(np.mean([o for o, t in zip(ok, it) if t[key] == v])) for v in dict.fromkeys(t[key] for t in it)}
-            bk, bf = by("kind"), by("font"); rows.append(dict(hide=hk, strength=st, n=a.n, greedy=float(g), exact=float(ok.mean()), lo=lo, hi=hi, cer=float(cer), kind=bk, font=bf))
-            print(f"{hk:7} {st:.2f}   {g:6.1%}   {ok.mean():6.1%} [{lo:.0%}-{hi:.0%}]        {cer:6.1%} | " + " ".join(f"{bk[k]:6.0%}" for k in K1_KINDS) + " | " + " ".join(f"{v:.0%}" for v in bf.values()), flush=True)
+            bk, bf = by("kind"), by("font"); rows.append(dict(hide=hk, strength=st, size=size, n=a.n, greedy=float(g), exact=float(ok.mean()), lo=lo, hi=hi, cer=float(cer), kind=bk, font=bf))
+            print(f"{hk:7} {st:.2f}{'*' if size else ' '}  {g:6.1%}   {ok.mean():6.1%} [{lo:.0%}-{hi:.0%}]        {cer:6.1%} | " + " ".join(f"{bk[k]:6.0%}" for k in K1_KINDS) + " | " + " ".join(f"{v:.0%}" for v in bf.values()), flush=True)
     (RUNS / a.run / f"eval-{a.split}{'-hard' if a.hard else ''}{f'-jpeg{a.jpeg}' if a.jpeg else ''}.json").write_text(json.dumps(rows, indent=1))
 if __name__ == "__main__": main()

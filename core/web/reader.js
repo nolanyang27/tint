@@ -19,13 +19,17 @@ export async function loadReader({ ort, base = "./" }) {
   const possible = (kind, len) => ({ phone: 1e10, card: 1e16 }[kind] ?? Number(formats[kind].totalByLength[Math.min(len, 36)]));
 
   return {
-    // opts: { font: "Inter", fontPx: 32, weight: 400, hide: "gauss" | "blocks" | "none", strength: 0.2, kind: "phone", gridX, gridY, draws }
+    // opts: { font: "Inter", fontPx: 32, weight: 400, hide: "gauss" | "blocks" | "none" | "cover", strength: 0.2, kind: "phone", gridX, gridY, draws }
     async attackTyped(text, opts) {
       const { font, fontPx, weight = 400, hide = "gauss", strength = 0.2, kind = "any", gridX = 0, gridY = 0, draws = 400 } = opts;
       for (const c of text) if (!core.CHARSET.includes(c)) throw new RangeError(`Unsupported character: ${c}`);
-      const pic = drawTyped(text, { font, fontPx, weight }); const px = strength * fontPx; let g = pic.gray;
+      let pic = drawTyped(text, { font, fontPx, weight }); const px = strength * fontPx; let g = pic.gray;
       if (hide === "gauss") g = core.gaussianBlur(g, pic.w, pic.h, px).map(Math.round);
       if (hide === "blocks") g = core.pixelate(g, pic.w, pic.h, Math.round(px), gridX, gridY);
+      if (hide === "cover") {
+        if (pic.w > core.COVER * fontPx) throw new RangeError("Too long for the fixed cover. Cover the whole line instead.");
+        pic = core.cover(fontPx); g = pic.gray;
+      }
       const t0 = performance.now(), { z, T, W } = await scores(g, pic.w, pic.h, fontPx), t1 = performance.now();
       const post = core.posterior(z, T, machine(kind), { temp, n: draws }), t2 = performance.now();
       const base = { gray: g, w: pic.w, h: pic.h, networkMs: t1 - t0, decodeMs: t2 - t1, ms: t2 - t0, level: LEVEL, total: possible(kind, text.length) };
