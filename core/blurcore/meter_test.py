@@ -6,7 +6,7 @@ then swap. The shipped values use all four. The claim tested: the true secret is
 """
 import argparse, json, multiprocessing as mp, pathlib
 import numpy as np, torch
-from .evaluate import KINDS7, RUNS, load, pictures, scores
+from .evaluate import KINDS7, RUNS, load, pictures, scores, wilson
 from .decode import read, truth, left
 from .picture import families
 CELLS = [("gauss", s) for s in (.1, .15, .2, .25, .29, .35, .54, 1., 1.5)] + [("blocks", s) for s in (.15, .2, .25, .3, .39, .5, .57, 1., 1.5)]
@@ -51,6 +51,7 @@ def main():
     for k in KINDS7: s = np.array([t["kind"] == k for t in D]); report.setdefault("kinds", {})[k] = float(hits[s].mean()); print(f"  {k}: inside {hits[s].mean():.1%} of {s.sum()}")
     for hk in ("gauss", "blocks"):
         s = np.array([t["hide"] == hk for t in D]); print(hk, f"inside {hits[s].mean():.1%} of {s.sum()}"); report[hk] = float(hits[s].mean())
+    k, n = int(hits.sum()), len(D); lo, hi = wilson(k, n); report.update(inside=k / n, lo=lo, hi=hi); print(f"all: claimed 90%, inside {k / n:.1%} [{lo:.1%}-{hi:.1%}] of {n}")
     print("median count for a phone number (out of 10 billion), by strength:"); report["phones"] = []
     for hk, st in CELLS:
         v = [n for n, t in zip(N, D) if t["kind"] == "phone" and t["hide"] == hk and t["st"] == st]; report["phones"].append(dict(hide=hk, strength=st, median=float(np.median(v)), n=len(v))); print(f"  {hk} {st}: {np.median(v):.3g} (n={len(v)})")

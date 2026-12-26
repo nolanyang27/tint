@@ -4,13 +4,14 @@
 Tesseract gets the full-size hidden picture and four tries (as is, enlarged, sharpened, enlarged and
 sharpened). We count it right if ANY try is exactly right, which favors Tesseract.
 """
-import argparse, json, re, multiprocessing as mp
+import argparse, json, os, re, multiprocessing as mp
 import cv2, numpy as np, pytesseract, torch
 from .evaluate import KINDS7, REAL, RUNS, decode_all, load, scores, wilson
 from .made_up import CHARSET, MadeUp
 from .picture import families, sample
 
 def tess(a):
+    os.environ["OMP_THREAD_LIMIT"] = "1"     # for Tesseract only, in this helper process: the same limit on the network's process corrupts its maths
     img, text = a; u = np.clip(img, 0, 255).astype(np.uint8); u = cv2.copyMakeBorder(u, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255); out = []
     big = cv2.resize(u, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
     for v in (u, big):

@@ -1,0 +1,3 @@
+22 px text, 4x4 blocks, n=1000: whole texts wrong 10.5% [9%-13%], theirs 65.63%  | character error 2.4%
+22 px text, 6x6 blocks, n=1000: whole texts wrong 55.3% [52%-58%], theirs 78.9%  | character error 15.2%
+22 px text, 8x8 blocks, n=1000: whole texts wrong 91.4% [89%-93%], theirs 97.66%  | character error 43.2%
