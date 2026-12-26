@@ -44,7 +44,7 @@ flowchart LR
 
 ## Results
 
-Every test uses made-up secrets, typefaces the network never trained on, and names held back from training. A reading counts only if the whole secret is exactly right. Strength is a share of the font size, so 0.29 on 28-pixel text is a blur with a sigma of about 8 pixels.
+Every test uses made-up secrets, typefaces the network never trained on, and names held back from training. The network is told what kind of secret to expect, such as a phone number, but not the typeface. A reading counts only if the whole secret is exactly right. Strength is a share of the font size, so 0.29 on 28-pixel text is a blur with a sigma of about 8 pixels.
 
 | Test | Strength | Tint | 95% range | Version 1, same pictures |
 |---|---|---|---|---|
@@ -67,9 +67,9 @@ At blur 0.29, the three sans-serif tuning typefaces average 78% and the one seri
 | Cover, on a plain background | 2,100 different secrets all came out as the same picture |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box, 1.2% with our cover, the same as guessing blind |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
-| By eye: one person, 24 pictures, 3 at each of 8 strengths | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
+| By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
 | Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 10.5%. 6x6: 78.9%, 55.3%. 8x8: 97.7%, 91.4%. This is our remake of their test, not their pictures. They trained and tested on Arial, and we tested on typefaces the network never saw |
-| A search told the exact font, size and position, on 96 phone numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out |
+| A search told the exact font, size and position, and that it's a phone number. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 |
 | Speed | 32 to 98 ms per reading in Chromium, on one thread of a server CPU |
 | Network size | 4.24 million weights, 4.4 MB |
 
