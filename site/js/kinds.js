@@ -24,7 +24,7 @@ function fits(text, { edges, accept }) {
   }
   return accept.some(q => now.has(q));
 }
-export const guessKind = text => ORDER.find(k => fits(text, formats[k])) ?? "any";
+export const guessKind = text => (formats && ORDER.find(k => fits(text, formats[k]))) ?? "any";
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const digits = n => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");

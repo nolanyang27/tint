@@ -1,5 +1,6 @@
 import { ask, latest, progress } from "./engine.js";
 import { guessKind, supported, makeUp } from "./kinds.js";
+import { gaussianBlur, pixelate } from "../core/core.js";
 import { drawStamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 
@@ -71,10 +72,22 @@ export function startTry(config, ready) {
     return right / n >= 0.6 ? `Our AI got ${right} of ${n} characters.` : "Our AI can't read this one. A stronger attack might, so blur is still a gamble.";
   }
 
+  // While the AI is still downloading, the slider and the cover already work.
+  function preview() {
+    const px = config.fontPx, face = `${px}px "${s.font}"`, c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+    x.font = face; c.width = Math.ceil(x.measureText(s.text).width + 1.5 * px); c.height = Math.ceil(1.5 * px);
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = "#000"; x.font = face; x.fontKerning = "none"; x.fillText(s.text, 0.75 * px, 1.1 * px);
+    const d = x.getImageData(0, 0, c.width, c.height).data, g = new Float32Array(d.length / 4).map((_, i) => d[4 * i]);
+    const gray = s.hide === "gauss" ? gaussianBlur(g, c.width, c.height, s.strength * px) : pixelate(g, c.width, c.height, Math.round(s.strength * px));
+    last = { gray, w: c.width, h: c.height, best: "", chars: [] };
+    paint(last);
+  }
+
   const read = latest(async () => {
-    if (!alive) return;
     const text = s.text;
     if (!check(text)) return;
+    if (!alive) { if (!s.covered) preview(); return; }
     const kind = guessKind(text);
     if (s.covered) {
       // The cover fills the window whatever was typed, so the picture the AI gets never changes.
@@ -115,7 +128,8 @@ export function startTry(config, ready) {
 
   progress.heard = bytes => { verdict.textContent = `Loading our AI, ${(bytes / 1e6).toFixed(1)} MB so far. This happens once.`; };
   verdict.removeAttribute("role");
-  setSlider(); button.disabled = true;
+  setSlider();
+  document.fonts.load(`${config.fontPx}px "${s.font}"`).then(read);
   ready.then(async () => {
     alive = true; verdict.setAttribute("role", "status"); check(s.text);
     await Promise.all(config.fonts.map(f => document.fonts.load(`${config.fontPx}px "${f.family}"`)));

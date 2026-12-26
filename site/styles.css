@@ -100,8 +100,8 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .desk { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; align-items: start; }
 .sheet { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 6px; padding: 10px; text-align: center; }
 .sheet.drop { outline: 3px dashed var(--field); outline-offset: -8px; }
-.sheet canvas { display: block; margin: 0 auto; max-width: 100%; touch-action: none; cursor: crosshair; }
-.side { display: grid; gap: 16px; }
+.sheet canvas { display: block; margin: 0 auto; max-width: 100%; max-height: 1000px; touch-action: none; cursor: crosshair; }
+.side { display: grid; gap: 16px; position: sticky; top: 16px; }
 .side .stamp { width: 100%; }
 .side .verdict { margin: 0; }
 .pick { cursor: pointer; line-height: 1.35; display: flex; gap: 10px; align-items: baseline; padding: 5px 0; }
@@ -174,6 +174,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .ticks { height: 34px; }
   .dots-row { flex-wrap: wrap; }
   #results dl > div { grid-template-columns: 1fr; gap: 6px; }
+  .side { position: static; }
   .desk, .pair, .steps li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }

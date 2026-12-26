@@ -23,7 +23,7 @@ async function boot({ fonts }) {
   }));
   [ort.env.wasm.wasmBinary, model] = await Promise.all([unpack(at("../ort/runtime.bin"), heard), watched(at("../core/reader.onnx"), heard)]);
   [reader, formats] = await Promise.all([
-    loadReader({ ort, base: at("../core/") }),
+    loadReader({ ort: { ...ort, InferenceSession: { create: (_, how) => ort.InferenceSession.create(new Uint8Array(model), how) } }, base: at("../core/") }),
     fetch(at("../core/formats.json")).then(r => r.json()),
   ]);
   await reader.attackTyped("warm up", { font: fonts[0].family, fontPx: 32, hide: "gauss", strength: 0.1, kind: "any" });
