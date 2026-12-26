@@ -172,7 +172,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
 
   // Height. How soft the text is doesn't depend on how long it is, so size the cover from the softness,
   // in steps that double, and leave room for low-hanging letters whether there are any or not.
-  const least = heightEm * em / 2;
+  const least = heightEm * em / 2 + (strict ? 0 : 16);
   let ink = 0, mean = 0, spread = 0;
   if (sure) {
     const a = Math.max(0, middle - up), b = Math.min(H - 1, middle + down), rows = [];
@@ -258,10 +258,15 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
       const close = n <= last + Math.max(CLEAN_ROWS, strict ? 0 : 0.4 * spread);   // in a JPEG a narrow gap can hide the faintest glow
       if (peak < NEIGHBOR || thin && (faint || close)) { last = n = m; continue; }   // the marked text's own speckle or glow, or a line right beside it
       if (close) return most;
+      if (strict) { parted[step] = true; return Math.min(most, n - 1); }
+      // A JPEG hides where the neighbor's own glow begins, so leave it some room. The edge sits on the 8-pixel grid
+      // of the JPEG, or its place would change a little with every secret.
+      let begins = n; while (begins > last + CLEAN_ROWS && strongest(middle + step * (begins - 1)) > FAINT) begins--;
+      const grid = v => step < 0 ? middle - 8 * Math.ceil((middle - v) / 8) : 8 * Math.floor((middle + v + 1) / 8) - 1 - middle;
+      const safe = last + CLEAN_ROWS + 0.35 * spread, at = [begins - 1 - 0.35 * em, n - 1].map(grid).find(v => v >= safe);
+      if (at === undefined) return most;
       parted[step] = true;
-      let begins = n; if (!strict) while (begins > last + CLEAN_ROWS && strongest(middle + step * (begins - 1)) > FAINT) begins--;
-      // A JPEG hides where the neighbor's own glow begins, so leave it some room.
-      return Math.min(most, strict ? n - 1 : Math.min(n - 1, Math.max(last + 10 + Math.round(0.5 * spread), begins - 1 - Math.round(0.35 * em))));
+      return Math.min(most, at);
     }
     return most;
   };
@@ -272,7 +277,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     const cut = inked(Math.max(0, mark.x)), first = cut ? follow(mark.x, -1, 0.2 * em) : mark.x;
     let gap = 0; while (gap < 2 * em && first - gap - 1 >= 0 && !inked(first - gap - 1)) gap++;
     const room = strict ? 0 : 0.9 * spread + 4;      // a JPEG hides the last of the glow, so leave room for it
-    const near = gap < 2 * em, half = Math.max(em / 2, room);       // a label sits close by: stop midway. Otherwise line up on a grid.
+    const near = gap < 2 * em, half = em / 2 * 2 ** Math.max(0, Math.ceil(Math.log2(room / (em / 2) || 1)));       // a label sits close by: stop midway. Otherwise line up on a grid.
     const start = Math.max(0, near ? first - Math.floor(Math.min(gap / 2, half)) : Math.floor(Math.floor((first - half) / half) * half)), wide = Math.round(widthEm * em), stop = Math.min(W, start + wide);
     x = start; w = stop - start; fit();
     let spill = to > stop || near && gap / 2 < room;                          // otherwise only the whole line hides it

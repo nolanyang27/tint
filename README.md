@@ -12,7 +12,7 @@
 2. Drag the slider, or switch to Pixelate, and watch the number of guesses the AI needs go up.
 3. Press **Cover it properly**. There's nothing left to read, and the cover is the same size whatever you typed.
 
-**At the median default blur on a sharp (2x) screen, the AI read 66% of 1,400 made-up secrets exactly, in typefaces it never trained on.** At the median defaults on a normal screen it read none, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
+**At the median default blur on a sharp (2x) screen, the AI read 66% of 1,400 made-up secrets exactly, in typefaces it never trained on.** That's 78% on the three sans-serif typefaces and 31% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read none, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
 
 ## What it does
 
@@ -22,7 +22,7 @@
 | **Check a picture** | Open a screenshot and mark the blurred part. You get the risk, never the text. Cover it, then copy or save a clean image without metadata. |
 | **How it works** | One made-up phone number goes through the network step by step, and 1,000 recorded readings in our tuning typefaces sit on one screen. |
 
-Others have shown that blur can be read, and [PixelProof](https://github.com/aaditripi18/pixelproof) is the closest project we know. Tint adds an attack that runs live on your own text, without being told the font, and a count of the guesses it needs. More under [Prior work](#prior-work).
+Others have shown that blur can be read, and [PixelProof](https://github.com/aaditripi18/pixelproof) is the closest project we know. Tint reads text you type yourself, live, without being told the font, and counts the guesses it needs. More under [Prior work](#prior-work).
 
 ## How it works
 
@@ -58,12 +58,14 @@ Every test uses made-up secrets, typefaces the network never trained on, and nam
 
 Each row is 1,400 secrets: phone numbers, cards, codes, names, emails, addresses and random strings in equal parts. Version 1 had 15 training typefaces and no attention layers. The network now has 60 and four, and about 7.5 hours of training in all, on a 4-core CPU.
 
-At blur 0.29, the three sans-serif tuning typefaces average 78% and the one serif gets 31%. We made that split after seeing the results, so treat it as provisional until the final test. Saving as JPEG at quality 90 brings the 66% down to 52% (560 pictures).
+The table mixes seven kinds of secret, on 28-pixel text for the sharp-screen rows and 14-pixel text for the normal-screen rows. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so their counts are higher: 714 of 1,000 at blur 0.29, and 1 of 1,000 at 0.54.
+
+The 78% and 31% split is provisional until the final test. Saving as JPEG at quality 90 brings the 66% down to 52% (560 pictures).
 
 | Check | Result |
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
-| Cover, on 245 pictures with one blurred line, covered four ways each: seven backgrounds, seven blur strengths | The site said "Covered" for 874 of 980, and none of those had text left outside the cover. For the other 106 it said the edges still needed a look. [Table](docs/cover-test.md) |
+| Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. [Table](docs/cover-test.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box, 1.2% with our cover, the same as guessing blind |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
 | By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
@@ -74,7 +76,7 @@ At blur 0.29, the three sans-serif tuning typefaces average 78% and the one seri
 
 The results table uses clean black text on white. The leak meter was checked on harder pictures, with varied colors, resizing and JPEG.
 
-The tool defaults come from source code. The blur medians cover nine apps, two of them Signal's phone apps, and the pixelation medians cover seven. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Accuracy, leak meter, Tesseract and search results, with the raw test outputs, are in [`core/results/`](core/results/README.md).
+The tool defaults come from source code. The blur medians cover nine apps, two of them Signal's phone apps, and the pixelation medians cover seven. For blur on desktop tools alone, the medians are 0.27 and 0.52. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Accuracy, leak meter, Tesseract and search results, with the raw test outputs, are in [`core/results/`](core/results/README.md).
 
 **How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training. An early version did read 1,000 phone numbers in them for a demo picture, and nothing was tuned on that. So the final test adds four more that no version had touched: Figtree, Asap, Bitter and Hind. We report the two groups separately. The final test is scored once, after the 7 pm freeze on December 26, so the tables above use the four tuning typefaces.
 
@@ -129,7 +131,7 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 - [PixelProof](https://github.com/aaditripi18/pixelproof) (2026) tested a neural attack and a search attack on 368 blur and pixelation settings, including with the font unknown. Its site has an in-browser redactor that pads the box and checks its own output. The attacks themselves run offline.
 - [DataBlur's study](https://datablur.app/blog/blur-recovery-study) (2026) ran a search attack on 480 cases, with the font known and no machine learning.
 - [UnPixel](https://github.com/oioio-space/unpixel) is a command-line tool that guesses pixelated and blurred text by trying nine bundled fonts.
-- [BlurShot](https://blurshot.io/unblur-image) redacts pictures in the browser and explains how a guess-and-compare attack works, without running one.
+- [BlurShot](https://blurshot.io/unblur-image) redacts pictures in the browser and has a live demo that cracks a blurred or pixelated four-digit PIN when it knows the font.
 - [redacted.to](https://www.redacted.to/tools/text-unredactor/) guesses pixelated text in the browser once you pick from four fonts.
 - [Hill, Zhou, Saul and Shacham (2016)](https://crysp.petsymposium.org/popets/2016/popets-2016-0047.pdf) recovered blurred and pixelated text with hidden Markov models and recommended solid bars.
 - [Garske and Noack (2022)](https://dl.gi.de/items/d8861544-22ae-4058-9fd9-f0a3bd8c7cb0/full) read pixelated passwords in Arial with a CNN, LSTM and CTC network.
