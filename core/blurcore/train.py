@@ -19,7 +19,7 @@ def collate(items):
             torch.tensor([IDX[c] for _, s in items for c in s]), torch.tensor([len(s) for _, s in items]))
 
 class Stream(torch.utils.data.IterableDataset):
-    def __init__(self, fonts, bs, top, seed, vary): self.fonts, self.bs, self.top, self.seed, self.vary = fonts, bs, top, seed, vary
+    def __init__(self, fonts, bs, top, seed, vary, ramps=0.0): self.fonts, self.bs, self.top, self.seed, self.vary, self.ramps = fonts, bs, top, seed, vary, ramps
     def __iter__(self):
         torch.set_num_threads(1)
         wi = torch.utils.data.get_worker_info(); seed = self.seed + 1000 * (wi.id if wi else 0) + int(time.time()) % 100000
@@ -27,7 +27,7 @@ class Stream(torch.utils.data.IterableDataset):
         while True:
             items = []
             while len(items) < 8 * self.bs:
-                _, s = secrets.draw(); x, _ = sample(s, fams[rng.integers(len(fams))], rng, *random_hide(rng, self.top.item(), self.vary), vary=self.vary)
+                _, s = secrets.draw(); x, _ = sample(s, fams[rng.integers(len(fams))], rng, *random_hide(rng, self.top.item(), self.vary, self.ramps), vary=self.vary)
                 if steps(x.shape[1]) >= len(s) + sum(a == b for a, b in zip(s, s[1:])): items.append((x, s))
             items.sort(key=lambda t: t[0].shape[1])
             for j in rng.permutation(8): yield collate(items[j * self.bs:(j + 1) * self.bs])
@@ -58,7 +58,7 @@ def quick_dev(model, n=96):
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--name"); a.add_argument("--fonts", default="train15"); a.add_argument("--minutes", type=float)
     a.add_argument("--bs", type=int, default=64); a.add_argument("--lr", type=float, default=2e-3); a.add_argument("--init"); a.add_argument("--muon", action="store_true"); a.add_argument("--vary", action="store_true"); a.add_argument("--cfg", default="{}"); a.add_argument("--resume", action="store_true")
-    a.add_argument("--threads", type=int, default=3); a.add_argument("--ramp", type=float, default=.15); a = a.parse_args()
+    a.add_argument("--threads", type=int, default=3); a.add_argument("--ramp", type=float, default=.15); a.add_argument("--ramps", type=float, default=0.0, help="share of pictures hidden with swappy's filter"); a = a.parse_args()
     torch.set_num_threads(a.threads); out = RUNS / a.name; out.mkdir(parents=True, exist_ok=True)
     model = Reader(**json.loads(a.cfg)).to(memory_format=torch.channels_last); ema = copy.deepcopy(model)
     big = [p for n, p in model.named_parameters() if p.ndim > 1 and p[0].numel() > 16 and "head" not in n and "mid" not in n]; ids = {id(p) for p in big}
@@ -69,7 +69,7 @@ def main():
     if a.resume and (out / "last.pt").exists():
         c = torch.load(out / "last.pt", weights_only=True); model.load_state_dict(c["model"]); ema.load_state_dict(c["ema"]); [o.load_state_dict(d) for o, d in zip(opts, c["opt"])]; step, used = c["step"], c["used"]
     top = torch.tensor(1.0 if a.init else .35).share_memory_()
-    dl = iter(torch.utils.data.DataLoader(Stream(a.fonts.split(","), a.bs, top, 1, a.vary), batch_size=None, num_workers=1, prefetch_factor=24))
+    dl = iter(torch.utils.data.DataLoader(Stream(a.fonts.split(","), a.bs, top, 1, a.vary, a.ramps), batch_size=None, num_workers=1, prefetch_factor=24))
     total, t0, tl, run, seen = a.minutes * 60, time.time(), time.time(), 0.0, 0
     log = open(out / "log.txt", "a"); say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush())
     def save(): 
