@@ -1,12 +1,12 @@
 // What a typed secret looks like, how to say it, and made-up ones to try.
 const CHARSET = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.,-_@()+/#:&'!?$%*=";
 export const KINDS = {
-  phone:   { label: "Phone number",  one: "phone number",  many: "phone numbers" },
+  phone:   { label: "Phone number (US)", one: "phone number", many: "ten-digit numbers" },
   card:    { label: "Card number",   one: "card number",   many: "card numbers" },
   code:    { label: "One-time code", one: "code",          many: "codes" },
   email:   { label: "Email address", one: "email address", many: "email addresses" },
   name:    { label: "Name",          one: "name",          many: "names" },
-  address: { label: "Street address",one: "address",       many: "addresses" },
+  address: { label: "Street address (US)", one: "address",       many: "addresses" },
   any:     { label: "Anything else", one: "text",          many: "texts" },
 };
 const ORDER = ["phone", "card", "code", "email", "address", "name"];

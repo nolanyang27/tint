@@ -17,7 +17,7 @@ export function startHow(config, ready, recorded) {
     list.replaceChildren(
       step("The AI gets the blurred picture", "It's told to expect a phone number, but not the typeface or a single character.", image(read.gray, read.w, read.h, v => v), "The blurred phone number"),
       step("It becomes a small gray strip", `Every line of text is shrunk to ${H} pixels tall, so letter size stops mattering.`, image(strip, W, H, v => 255 - 255 * Math.max(0, v), true), "The same picture, much smaller"),
-      step("The network guesses, sliver by sliver", "It moves from left to right. Darker means surer. Pale stretches are the gaps between letters.", heat(P, T, charset, read.best), "Grid of guesses: each column is one sliver of the picture, each row one character"),
+      step("The network guesses, sliver by sliver", "Each column is one sliver. Darker means surer. Pale stretches are the gaps between letters.", heat(P, T, charset, read.best), "Grid of guesses: each column is one sliver of the picture, each row one character"),
       step("The format settles close calls", "A phone number has ten digits, so answers that break the rule are thrown out. What's left is a short list that, by our AI's own estimate, holds the right one 9 times in 10.", answer));
   }).catch(() => list.replaceChildren(el("li", {}, el("p", { textContent: "Our AI didn't load. Refresh the page to try again." }))));
   return {};

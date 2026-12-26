@@ -1,5 +1,5 @@
 import { ask, latest, progress } from "./engine.js";
-import { guessKind, supported, makeUp } from "./kinds.js";
+import { KINDS, guessKind, supported, makeUp } from "./kinds.js";
 import { gaussianBlur, pixelate } from "../core/reader.js";
 import { stamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
@@ -26,7 +26,7 @@ export function startTry(config, ready) {
       b.title = `${t.name}'s default. ${config.toolsNote}`;
       b.setAttribute("aria-label", `Use ${t.name}'s default strength`);
       b.style.left = `${100 * (t.strength - r.min) / (r.max - r.min)}%`;
-      b.onclick = () => { s.strength = t.strength; slider.value = t.strength; label(); read(); };
+      b.onclick = () => { s.picked = true; s.strength = t.strength; slider.value = t.strength; label(); read(); };
       return b;
     }));
     label();
@@ -66,9 +66,9 @@ export function startTry(config, ready) {
     const margin = 0.75 * config.fontPx, wide = n => ruler.measureText(text.slice(0, n)).width, all = wide(text.length) || 1;
     return [...text].map((_, i) => margin + (wide(i) + wide(i + 1)) / 2 / all * (w - 2 * margin));
   }
-  function say(r) {
+  function say(r, kind) {
     const truth = s.text;
-    if (r.best === truth) return r.left <= config.trustCountsUpTo ? "Our AI read it exactly, from the blurred picture alone." : "Our AI's best guess is exactly right, though it isn't sure of it.";
+    if (r.best === truth) return r.left <= config.trustCountsUpTo ? `Our AI read it exactly from the blur.${kind === "any" ? "" : ` It knew to expect ${/^[aeiou]/.test(KINDS[kind].one) ? "an" : "a"} ${KINDS[kind].one}.`}` : "Our AI's best guess is exactly right, though it isn't sure of it.";
     // Digits are counted alone when the rest is only punctuation, and each one has to be in its place.
     const digits = !/\p{L}/u.test(truth), plain = s => s.replace(digits ? /\D/g : /\s/g, ""), a = plain(truth), b = plain(r.best), n = Math.max(a.length, b.length);
     const right = a.length === b.length ? [...a].filter((c, i) => c === b[i]).length : lcs(a, b);
@@ -114,7 +114,7 @@ export function startTry(config, ready) {
     if (s.covered || text !== s.text) return;
     paint(r);
     stamp.guesses(meter, kind, r.best === text ? r.left : Math.max(2, r.left));   // a wrong first guess means at least two
-    verdict.textContent = say(r);
+    verdict.textContent = say(r, kind);
   });
 
   function blank() {
@@ -134,11 +134,13 @@ export function startTry(config, ready) {
 
   secret.oninput = () => { s.text = secret.value; reveal(true); read(); };
   show.onclick = () => reveal(!veil.classList.contains("shown"));
-  slider.oninput = () => { s.strength = +slider.value; label(); uncover(); read(); };
+  slider.oninput = () => { s.picked = true; s.strength = +slider.value; label(); uncover(); read(); };
   font.onchange = () => { s.font = font.value; read(); };
   form.onchange = e => { if (e.target.name === "hide") { s.hide = e.target.value; setSlider(); uncover(); read(); } };
   $("make-up").onclick = () => { secret.value = s.text = makeUp(guessKind(s.text)); reveal(false); read(); };
-  form.onsubmit = e => { e.preventDefault(); s.covered ? uncover() : cover(); read(); };
+  form.onsubmit = e => { e.preventDefault(); s.covered ? uncover() : cover(); read(); inView(); };
+  // On a phone the button sits below the picture, so bring the picture back into view.
+  const inView = () => { const r = win.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) win.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" }); };
   function cover() { s.covered = true; win.classList.add("covered"); button.textContent = "Take the cover off"; button.classList.add("off"); canvas.setAttribute("aria-label", "A solid cover"); }
   function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }
   new ResizeObserver(() => { if (last && !s.covered) fit(last); }).observe(win);
@@ -157,8 +159,9 @@ export function startTry(config, ready) {
     await Promise.all(config.fonts.map(f => document.fonts.load(`${config.fontPx}px "${f.family}"`)));
     const end = s.strength;
     if (!still && !s.covered) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);
+    if (!s.picked) { s.strength = end; setSlider(); }   // an early click elsewhere ends the opening move, not the blur
     read();
-  }).catch(() => { failed = true; verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
+  }).catch(() => { failed = true; if (!s.covered) stamp.wait(meter, "No count without our AI"); verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
   for (const type of ["pointerdown", "keydown", "input"]) form.addEventListener(type, () => { s.touched = true; }, { once: true });
   return {};
 }

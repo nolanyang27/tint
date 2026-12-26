@@ -241,7 +241,7 @@ test("see-through pictures and colored text are measured, and a red button isn't
   const page = await open("picture");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); await until(page, "#pic-verdict", "This can be read");
   await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); await until(page, "#pic-verdict", "This can be read");
-  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /couldn't match|doesn't make blur safe/);
+  await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); await page.waitForFunction(() => /couldn't match|doesn't make blur safe/.test(document.querySelector("#pic-verdict").innerText));
 });
 
 test("the shipped files offer no reader to call", async () => {
@@ -264,8 +264,7 @@ test("on a phone, swiping up over a tall picture scrolls, and swiping across mar
   await page.evaluate(() => scrollTo(0, 0)); b = await page.locator("#pic-canvas").boundingBox();
   const at = (x, y) => [b.x + x * b.width / 640, b.y + y * b.height / 680];
   await page.evaluate(() => { document.querySelector("#pic-verdict").textContent = ""; });
-  await swipe(...at(170, 318), ...at(420, 320));
-  assert.match(await text(page, "#pic-verdict"), /This can be read/);
+  await swipe(...at(170, 318), ...at(420, 320)); await until(page, "#pic-verdict", "This can be read");
 });
 
 test("marking a second secret takes back what was said about the first, with or without the AI", async () => {
@@ -352,6 +351,14 @@ test("the picture stays still while a box is drawn, even at the bottom of the pa
   const b = await page.locator("#pic-canvas").boundingBox(), before = await top();
   await page.mouse.move(b.x + 100, b.y + 300); await page.mouse.down(); await page.mouse.move(b.x + 300, b.y + 330, { steps: 3 }); await page.mouse.move(b.x + 420, b.y + 350, { steps: 3 });
   assert.equal(await top(), before); await page.mouse.up(); await idle(page); assert.equal(await top(), before);
+});
+
+test("on a phone the cover is in view after pressing the button, and an early press keeps the opening blur", async () => {
+  const page = await open("try", { size: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await page.tap("#cover-it"); await page.waitForTimeout(900);
+  assert.ok(await page.evaluate(() => { const r = document.querySelector("#try-window").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  const context = await browser.newContext({ viewport: { width: 1366, height: 800 } }), other = await context.newPage(); await other.goto(`${SITE}/#try`);
+  await other.waitForFunction(() => /guess/.test(document.querySelector("#try-stamp").innerText)); await other.click("#show"); await other.waitForTimeout(600);
+  assert.match(await text(other, "#strength-out"), /27%/); await context.close();
 });
 
 });

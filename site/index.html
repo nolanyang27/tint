@@ -33,7 +33,7 @@
   <div class="top">
     <div class="address">
       <h1 tabindex="-1">Blurred text can still be read</h1>
-      <p>For anyone who blurs part of a screenshot before sharing it. Type a secret, drag the slider, and see how many guesses our AI needs to read it back. Then cover it so even its length is hidden, or <a href="#picture">check your own screenshot</a>.</p>
+      <p>For anyone who blurs screenshots before sharing them. Type a secret and see how many guesses our AI needs to read it back. Then cover it, length and all, or <a href="#picture">check your own screenshot</a>. Nothing leaves your device.</p>
     </div>
     <div class="stamp" id="try-stamp"></div>
   </div>
@@ -67,7 +67,7 @@
       </div>
       <input id="strength" type="range" aria-label="Strength">
       <div class="ticks" id="ticks"></div>
-      <p class="hint">The names mark where those apps start, and 2x means a sharp screen. Only a solid cover is safe.</p>
+      <p class="hint">The names mark where those apps start, and 2x means a sharp screen. Only a solid cover of one fixed size is safe.</p>
     </div>
     <div class="field face">
       <label for="font">Typeface</label>
@@ -111,7 +111,7 @@
       <fieldset class="field" id="cover-shape">
         <legend>Cover</legend>
         <label class="pick"><input type="radio" name="shape" value="line" checked> The whole line</label>
-        <label class="pick"><input type="radio" name="shape" value="box"> A box of one fixed size. It leaves the label on its left</label>
+        <label class="pick"><input type="radio" name="shape" value="box"> A box of one fixed size. It keeps the label on its left</label>
         <p class="hint">Pick the whole line if the text is centered or right-aligned.</p>
       </fieldset>
     </div>
@@ -136,7 +136,7 @@
       <input id="dots-strength" type="range" min="0" step="1" aria-label="Strength">
       <output id="dots-out" for="dots-strength"></output>
     </div>
-    <p id="dots-low" hidden>A dark dot doesn't mean safe. Our AI isn't told the typeface. A search that was told the exact typeface, size and position still got 85% of 96 made-up numbers right at blur 54%.</p>
+    <p id="dots-low" hidden>A dark dot doesn't mean safe. Our AI isn't told the typeface. A search that was told the exact typeface, size, position and blur still got 85% of 96 made-up numbers right at blur 54%.</p>
     <p id="dots-note"></p>
   </div>
   <div id="results"></div>

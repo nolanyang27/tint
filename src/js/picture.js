@@ -70,7 +70,7 @@ export function startPicture(config, ready) {
     if (m !== mark || covered) return;
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
     else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Try a tighter box, and cover it either way.`; }
-    else if (stamp.guesses(meter, k, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = "This can be read. Cover it before you send it.";
+    else if (stamp.guesses(meter, k, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = "This can be read. Cover it before you send it. Already sent it? Treat it as leaked.";
     else verdict.textContent = "That doesn't make blur safe, so cover it anyway.";
   });
 

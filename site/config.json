@@ -99,7 +99,7 @@
     "widthEm": 24
   },
   "results": {
-    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on, though we did use them to check progress. The serif one is much harder: 31% at blur 29%. Saving the picture as a JPEG lowers that row from 66% to 52%. Where our AI reads 0%, the picture still holds clues, so it isn't safe.",
+    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on, though we did use them to check progress. The serif one is much harder: 31% at blur 29%. In a smaller test of 560, saving as a JPEG brought blur 29% down to 52%. Where our AI reads 0%, the picture still holds clues, so it isn't safe.",
     "rows": [
       {
         "test": "Blur",
@@ -114,7 +114,7 @@
       {
         "test": "Blur",
         "strength": 0.29,
-        "where": "a typical tool on a sharp screen",
+        "where": "the median tool default, sharp screen",
         "right": 66,
         "low": 63,
         "high": 68,
@@ -124,7 +124,7 @@
       {
         "test": "Blur",
         "strength": 0.54,
-        "where": "a typical tool on an ordinary screen",
+        "where": "the median tool default, normal screen",
         "right": 0,
         "low": 0,
         "high": 0.3,
@@ -144,17 +144,17 @@
       {
         "test": "Pixelate",
         "strength": 0.39,
-        "where": "a typical tool on a sharp screen",
+        "where": "the median tool default, sharp screen",
         "right": 3,
         "low": 2,
         "high": 4,
-        "before": 0,
+        "before": 0.4,
         "n": "1,400"
       },
       {
         "test": "Pixelate",
         "strength": 0.57,
-        "where": "a typical tool on an ordinary screen",
+        "where": "the median tool default, normal screen",
         "right": 0,
         "low": 0,
         "high": 0.3,
