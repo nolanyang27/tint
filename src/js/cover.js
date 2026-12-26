@@ -18,16 +18,43 @@ export function coverArea(picture, box, options) {
   const x = Math.floor(box.x), y = Math.floor(box.y), mark = { x, y, w: Math.ceil(box.x + box.w) - x, h: Math.ceil(box.y + box.h) - y };
   // In a JPEG every pixel near the text is a little off. Counting those would make the cover far too tall.
   // Only the exact look may call a box empty.
-  const look = strict => measure(picture, mark, options, strict), first = look(!options.lossy);
+  const look = strict => measure(picture, mark, options, strict, strict && dithered(picture, mark)), first = look(!options.lossy);
   if (options.lossy ? !first.blank : first.sure) return first;
   return look(!!options.lossy);
 }
 
-function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm }, strict) {
-  const em = mark.h / 1.5, y0 = mark.y, y1 = mark.y + mark.h, noise = strict ? 0 : 2;
+// Browsers draw gradients with a fine pattern of pixels one step lighter and darker. A blur never goes up and down like that.
+function dithered({ data, width: W, height: H }, mark) {
+  let turns = 0, seen = 0;
+  for (let y = Math.max(0, mark.y - 2 * mark.h); y < Math.min(H, mark.y + 3 * mark.h); y++) for (let x = 1; x < W - 1; x++) for (let k = 0; k < 3; k++) {
+    const i = 4 * (y * W + x) + k, a = data[i] - data[i - 4], b = data[i + 4] - data[i];
+    seen++; if (Math.abs(a) === 1 && a === -b) turns++;
+  }
+  return turns > 0.03 * seen;
+}
+
+function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightEm }, strict, dither) {
+  const mark = { ...drawn }, em = mark.h / 1.5, y0 = mark.y, y1 = mark.y + mark.h, noise = strict ? dither ? 1 : 0 : 2, still = strict ? dither ? 2 : 0 : 4;
   const px = (x, y, k) => data[4 * (y * W + x) + k], within = y => y >= 0 && y < H;
   const apart = (x, y, c) => Math.max(Math.abs(px(x, y, 0) - c[0]), Math.abs(px(x, y, 1) - c[1]), Math.abs(px(x, y, 2) - c[2]));
   const color = (from, to, y) => [0, 1, 2].map(k => { let s = 0; for (let x = from; x < to; x++) s += px(x, y, k); return s / (to - from); });
+
+  // A loose box can take in the side of a table's cell. Leave out the line and what's beyond it, if nothing is there.
+  for (const step of [1, -1]) {
+    const start = step > 0 ? mark.x : mark.x + mark.w - 1, past = strict ? 2 : 8;
+    let line = null;
+    for (let n = 0; n < mark.w / 3; n++) {
+      const u = start + n * step; let jumps = 0;
+      if (u < 0 || u + step < 0 || u >= W || u + step >= W) continue;
+      for (let y = Math.max(0, y0 - em); y < Math.min(H, y1 + em); y++) jumps += apart(u + step, y | 0, [0, 1, 2].map(k => px(u, y | 0, k))) > (strict ? 4 : 10);
+      if (jumps > 0.8 * (mark.h + 2 * em)) line = n;       // no letter is that tall and straight
+    }
+    if (line === null) continue;
+    let flat = true;
+    for (let y = Math.max(0, y0); y < Math.min(H, y1) && flat; y++) { const c = [0, 1, 2].map(k => px(start, y, k)); for (let n = 0; n < line - past; n++) if (apart(start + n * step, y, c) > 2 * noise) { flat = false; break; } }
+    if (!flat) continue;
+    mark.w -= line + past; if (step > 0) mark.x += line + past;
+  }
 
   // Start from the marked row nearest the middle that has something on it. The middle itself can be empty.
   const varies = y => { const c = [0, 1, 2].map(k => px(mark.x, y, k)); for (let x = mark.x + 1; x < mark.x + mark.w; x++) if (apart(x, y, c) > 2 * noise) return true; return false; };
@@ -156,10 +183,11 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
   };
   // The side of a card or an upright table line jumps at the same place in the clean rows above and below. Stop there:
   // "side" looks for glow beyond it.
-  const upright = (x, step) => x + step >= 0 && x + step < W && [Math.max(0, middle - up - 1), Math.min(H - 1, middle + down + 1)].every(y => apart(x + step, y, [0, 1, 2].map(k => px(x, y, k))) > (strict ? 4 : 10));
+  const upright = (x, step) => x >= 0 && x < W && x + step >= 0 && x + step < W && [Math.max(0, middle - up - 1), Math.min(H - 1, middle + down + 1)].every(y => apart(x + step, y, [0, 1, 2].map(k => px(x, y, k))) > (strict ? 4 : 10));
   const follow = (x, step, gap) => {
     let edge = x, empty = 0;
-    for (let i = x; i >= 0 && i < W && empty <= gap && !upright(i, step); i += step) inked(i) ? (edge = i, empty = 0) : empty++;
+    const wall = i => { for (let n = 0; n < (strict ? 1 : 8); n++) if (upright(i + n * step, step)) return true; return false; };   // a JPEG's speckle starts up to 8 pixels before the line
+    for (let i = x; i >= 0 && i < W && empty <= gap && !wall(i); i += step) inked(i) ? (edge = i, empty = 0) : empty++;
     return edge;
   };
   for (let pass = 0; pass < 2; pass++) {
@@ -195,14 +223,14 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
   const changing = (y, step) => {                  // columns in this row that change color and aren't page layout
     if (!within(y)) return 0;
     const near = Math.round(em / 4); let sum = 0, done = x;
-    for (let u = x; u < x + w - 1; u++) if (apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) > (strict ? 0 : 8) && !runsOn(u, y, step, size)) { const a = Math.max(done, u - near), b = Math.min(x + w, u + near + 1); sum += Math.max(0, b - a); done = Math.max(done, b); }
+    for (let u = x; u < x + w - 1; u++) if (apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) > (strict ? still : 8) && !runsOn(u, y, step, size)) { const a = Math.max(done, u - near), b = Math.min(x + w, u + near + 1); sum += Math.max(0, b - a); done = Math.max(done, b); }
     return Math.max(sum, uneven(y, step));
   };
   const busy = (y, step) => changing(y, step) > CUT * em;
   // Coarse blocks and soft JPEG lines change color too rarely or too gently for that. Look for stretches that stand
   // out from the row and aren't one flat color, as the side of a card or a button would be.
   function uneven(y, step) {
-    const slack = strict ? 0 : 4, usual = rowColor(y); let total = 0;
+    const slack = still, usual = rowColor(y); let total = 0;
     for (let u = x; u < x + w; u++) {
       if (apart(u, y, usual) <= slack) continue;
       const a = u; while (u < x + w && apart(u, y, usual) > slack) u++;
@@ -219,7 +247,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
   const parted = {}, ends = {};                              // sides that end in such a gap
   const edge = step => {
     parted[step] = false;
-    const far = Math.ceil(reach), slack = strict ? 0 : 8;
+    const far = Math.ceil(reach), slack = strict ? still : 8;
     // Something else on the same line may reach further up or down than the marked text. Start past that too.
     const known = []; let last = x;               // where each upright edge ends, and the column that failed in the row before
     const content = (u, y) => {                    // does this column change color, and not as the side of something upright?
@@ -249,7 +277,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     const strongest = y => { let most = 0; for (let u = x; u < x + w; u++) for (let k = 0; k < 3; k++) most = Math.max(most, Math.abs(px(u, y, k) - px(u, first, k))); return most; };
     // On a thin line of another color, the last of the glow can show where it no longer shows on the page.
     // JPEG speckle does the same, but it starts and stops many times along the line.
-    const glows = y => { const line = rowColor(y), page = rowColor(first); let starts = 0, on = false; for (let u = x; u < x + w; u++) if (apart(u, first, page) <= noise) { const d = apart(u, y, line), was = on; on = d > 0 && d <= FAINT; if (on && !was) starts++; } return starts > 0 && (strict || starts <= 2); };
+    const glows = y => { const line = rowColor(y), page = rowColor(first); let starts = 0, on = false; for (let u = x; u < x + w; u++) if (apart(u, first, page) <= noise) { const d = apart(u, y, line), was = on; on = d > 0 && d <= FAINT; if (on && !was) starts++; } return starts > 0 && (strict && !dither || starts <= 2); };
     for (let n = own + 2, last = own; n <= most + CLEAN_ROWS && within(middle + step * n); n++) {
       if (!differs(middle + step * n)) continue;
       let m = n, peak = 0, faint = false;         // the rows that differ, up to the next clean gap or a few letters
@@ -264,6 +292,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
       let begins = n; while (begins > last + CLEAN_ROWS && strongest(middle + step * (begins - 1)) > FAINT) begins--;
       const grid = v => step < 0 ? middle - 8 * Math.ceil((middle - v) / 8) : 8 * Math.floor((middle + v + 1) / 8) - 1 - middle;
       const safe = last + CLEAN_ROWS + 0.35 * spread, at = [begins - 1 - 0.35 * em, n - 1].map(grid).find(v => v >= safe);
+      if (at === undefined && thin) { last = n = m; continue; }        // no room before a table's line, so take it in and stop beyond it
       if (at === undefined) return most;
       parted[step] = true;
       return Math.min(most, at);
@@ -283,7 +312,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     let spill = to > stop || near && gap / 2 < room;                          // otherwise only the whole line hides it
     for (let y = top; y < bottom && !spill; y++) spill = [[near && gap < em ? -1 : start - 1, -1], [stop, 1]].some(([x, s]) => x >= 0 && x < W && side(x, s, y, [0, 1, 2].map(k => px(x, y, k))).glow !== undefined);
     // Something with a hard edge, such as a pixelated block, may run on past the cover's side.
-    const above = Math.max(0, outside(-1)), below = Math.min(H - 1, outside(1)), slack = strict ? 0 : 4;
+    const above = Math.max(0, outside(-1)), below = Math.min(H - 1, outside(1)), slack = still;
     const touched = u => {
       const a = [0, 1, 2].map(k => px(u, above, k)), b = [0, 1, 2].map(k => px(u, below, k)); let rows = 0;
       for (let y = top; y < bottom; y++) if (apart(u, y, a) > slack && apart(u, y, b) > slack && apart(u, y, rowColor(y)) > slack && ++rows > 3) return true;
