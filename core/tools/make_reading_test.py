@@ -1,4 +1,4 @@
-"""One offline page with hidden pictures, for a person to read.
+"""one offline page with hidden pictures, for a person to read.
 
     python tools/make_reading_test.py --out /path/reading-test.html
 Answers sit in the page only as salted hashes, so looking at the source gives nothing away. The key is

@@ -1,4 +1,4 @@
-"""is the leak meter honest?   python -m blurcore.meter_test --run v1
+"""Is the leak meter honest?   python -m blurcore.meter_test --run v1
 
 Fit one temperature and one coverage level on two unseen fonts, then check on two other unseen fonts,
 then swap. The shipped values use all four. The claim tested: the true secret is among the
@@ -6,7 +6,7 @@ then swap. The shipped values use all four. The claim tested: the true secret is
 """
 import argparse, json, multiprocessing as mp, pathlib
 import numpy as np, torch
-from .evaluate import K1_KINDS, RUNS, load, pictures, scores
+from .evaluate import KINDS7, RUNS, load, pictures, scores
 from .decode import read, truth, left
 from .picture import families
 CELLS = [("gauss", s) for s in (.1, .15, .2, .25, .29, .35, .54)] + [("blocks", s) for s in (.15, .2, .25, .3, .39, .5, .57)]

@@ -1,4 +1,4 @@
-"""does anything survive the solid cover?   python -m blurcore.fix_test --run v1
+"""Does anything survive the solid cover?   python -m blurcore.fix_test --run v1
 
 1. Cover many secrets and count how many different pictures come out. One means nothing is left.
 2. Run the network on the covered pictures and count exact reads.
@@ -8,7 +8,7 @@
 import argparse, hashlib, json, multiprocessing as mp
 from collections import Counter
 import numpy as np, torch
-from .evaluate import K1_KINDS, RUNS, decode_all, load, scores
+from .evaluate import KINDS7, RUNS, decode_all, load, scores
 from .made_up import MadeUp
 from .picture import COVER, cover, families, load_font, sample
 
@@ -17,7 +17,7 @@ def main():
     fams, m, rng, S = families("dev"), MadeUp("dev", "k5"), np.random.default_rng(3), 28
     items = []; prints = Counter(); widest = 0
     for i in range(a.n):
-        k = K1_KINDS[i % 7]; _, s = m.draw(k); f = fams[(i // 7) % 4]; x, img = sample(s, f, rng, "cover", 0, size=S, weight=400, hard=False)
+        k = KINDS7[i % 7]; _, s = m.draw(k); f = fams[(i // 7) % 4]; x, img = sample(s, f, rng, "cover", 0, size=S, weight=400, hard=False)
         prints[hashlib.sha256(img.tobytes() + str(img.shape).encode()).hexdigest()] += 1; widest = max(widest, load_font(f, S, 700).getlength(s) / S); items.append(dict(kind=k, text=s, x=x))
     with mp.get_context("fork").Pool(2) as pool: hit = np.mean([t["best"] == t["text"] for t in decode_all(scores(load(a.run), items[:700]), pool)])
     print(f"{a.n} secrets covered -> {len(prints)} different picture(s). Widest secret {widest:.1f} font sizes, cover {COVER}. Network exact reads: {hit:.1%} of 700")
