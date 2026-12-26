@@ -66,6 +66,7 @@ The 78% and 31% split is provisional until the final test. Saving as JPEG at qua
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
 | Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. [Table](docs/cover-test.md) |
+| Pictures saved by real apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 11 of 12, an older KDE Spectacle 11 of 12, swappy 1 of 12. On a normal screen, 0 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box. With a cover whose size says nothing it's 1.2%, the same as guessing blind. We calculated that one (10 out of 868), we didn't measure it |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
 | By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
@@ -124,7 +125,7 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 | `tests/` | End-to-end checks of the promises the page makes |
 | `core/blurcore/` | Secret generator, network, training, decoder, leak meter and tests |
 | `core/fonts/` | Font list, with the split and license of each one |
-| `docs/` | Numbers, tool strengths and screenshots |
+| `docs/` | Numbers, tool strengths, the real-app test and screenshots |
 
 ## Prior work
 
