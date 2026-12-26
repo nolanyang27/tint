@@ -41,7 +41,7 @@ def greedy(lp, n):
         out.append(s)
     return out
 
-DEV_CELLS = [("gauss", .1), ("gauss", .2), ("gauss", .28), ("blocks", .2), ("blocks", .36), ("blocks", .5)]
+DEV_CELLS = [("gauss", .1), ("gauss", .2), ("gauss", .29), ("blocks", .2), ("blocks", .3), ("blocks", .39)]
 def quick_dev(model, n=96):
     fams = families("dev"); res = {}
     model.eval()

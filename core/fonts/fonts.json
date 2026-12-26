@@ -244,16 +244,6 @@
   "source": "https://github.com/google/fonts/tree/main/ofl/plusjakartasans"
  },
  {
-  "family": "Figtree",
-  "dir": "figtree",
-  "split": "trainmore",
-  "files": [
-   "Figtree[wght].ttf"
-  ],
-  "license": "OFL",
-  "source": "https://github.com/google/fonts/tree/main/ofl/figtree"
- },
- {
   "family": "Lexend",
   "dir": "lexend",
   "split": "trainmore",
@@ -274,29 +264,6 @@
   ],
   "license": "OFL",
   "source": "https://github.com/google/fonts/tree/main/ofl/titilliumweb"
- },
- {
-  "family": "Hind",
-  "dir": "hind",
-  "split": "trainmore",
-  "files": [
-   "Hind-Bold.ttf",
-   "Hind-Medium.ttf",
-   "Hind-Regular.ttf",
-   "Hind-SemiBold.ttf"
-  ],
-  "license": "OFL",
-  "source": "https://github.com/google/fonts/tree/main/ofl/hind"
- },
- {
-  "family": "Asap",
-  "dir": "asap",
-  "split": "trainmore",
-  "files": [
-   "Asap[wdth,wght].ttf"
-  ],
-  "license": "OFL",
-  "source": "https://github.com/google/fonts/tree/main/ofl/asap"
  },
  {
   "family": "Archivo",
@@ -428,16 +395,6 @@
   ],
   "license": "OFL",
   "source": "https://github.com/google/fonts/tree/main/ofl/crimsonpro"
- },
- {
-  "family": "Bitter",
-  "dir": "bitter",
-  "split": "trainmore",
-  "files": [
-   "Bitter[wght].ttf"
-  ],
-  "license": "OFL",
-  "source": "https://github.com/google/fonts/tree/main/ofl/bitter"
  },
  {
   "family": "Playfair Display",
@@ -753,5 +710,48 @@
   ],
   "license": "OFL",
   "source": "https://github.com/google/fonts/tree/main/ofl/sourceserif4"
+ },
+ {
+  "family": "Figtree",
+  "dir": "figtree",
+  "split": "sealed",
+  "files": [
+   "Figtree[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/figtree"
+ },
+ {
+  "family": "Asap",
+  "dir": "asap",
+  "split": "sealed",
+  "files": [
+   "Asap[wdth,wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/asap"
+ },
+ {
+  "family": "Bitter",
+  "dir": "bitter",
+  "split": "sealed",
+  "files": [
+   "Bitter[wght].ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bitter"
+ },
+ {
+  "family": "Hind",
+  "dir": "hind",
+  "split": "sealed",
+  "files": [
+   "Hind-Bold.ttf",
+   "Hind-Medium.ttf",
+   "Hind-Regular.ttf",
+   "Hind-SemiBold.ttf"
+  ],
+  "license": "OFL",
+  "source": "https://github.com/google/fonts/tree/main/ofl/hind"
  }
 ]

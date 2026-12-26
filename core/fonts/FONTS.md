@@ -25,11 +25,8 @@
 | Outfit | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/outfit |
 | Urbanist | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/urbanist |
 | Plus Jakarta Sans | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/plusjakartasans |
-| Figtree | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/figtree |
 | Lexend | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/lexend |
 | Titillium Web | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/titilliumweb |
-| Hind | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/hind |
-| Asap | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/asap |
 | Archivo | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/archivo |
 | Overpass | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/overpass |
 | Exo 2 | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/exo2 |
@@ -43,7 +40,6 @@
 | Noto Serif | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/notoserif |
 | EB Garamond | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/ebgaramond |
 | Crimson Pro | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/crimsonpro |
-| Bitter | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/bitter |
 | Playfair Display | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/playfairdisplay |
 | Libre Baskerville | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/librebaskerville |
 | Zilla Slab | trainmore | OFL | https://github.com/google/fonts/tree/main/ofl/zillaslab |
@@ -74,3 +70,7 @@
 | Inter | test | OFL | https://github.com/google/fonts/tree/main/ofl/inter |
 | Roboto | test | OFL | https://github.com/google/fonts/tree/main/ofl/roboto |
 | Source Serif 4 | test | OFL | https://github.com/google/fonts/tree/main/ofl/sourceserif4 |
+| Figtree | sealed | OFL | https://github.com/google/fonts/tree/main/ofl/figtree |
+| Asap | sealed | OFL | https://github.com/google/fonts/tree/main/ofl/asap |
+| Bitter | sealed | OFL | https://github.com/google/fonts/tree/main/ofl/bitter |
+| Hind | sealed | OFL | https://github.com/google/fonts/tree/main/ofl/hind |

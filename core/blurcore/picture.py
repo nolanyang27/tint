@@ -100,6 +100,9 @@ def sample(text, fam, rng, hide_kind, strength, size=None, weight=None, hard=Tru
     size = size or float(np.exp(rng.uniform(np.log(12), np.log(56))))
     size = round(size * 2) / 2
     if hide_kind == "cover": img = cover(size); return prepare(img, size), img
+    if hide_kind == "shape":   # something with no text in it: the right answer is "could be anything"
+        w = int(size * rng.uniform(3, 20)); img = cv2.GaussianBlur(rng.uniform(0, 255, (6, 24)).astype(np.float32) if rng.random() < .5 else cv2.rectangle(np.full((12, 48), 255, np.float32), (4, 2), (43, 9), 60, -1), (0, 0), float(rng.uniform(.3, 2)))
+        img = np.clip(np.round(cv2.resize(img, (w, int(1.5 * size)), interpolation=cv2.INTER_LINEAR)), 0, 255); return prepare(img, size), img
     weight = weight or int(rng.choice([400, 400, 400, 500, 600, 700]))
     if vary and "[" in fam["files"][0] + fam["files"][-1]: weight = int(rng.integers(6, 17)) * 50   # any weight a variable font offers
     font = load_font(fam, size, weight)
@@ -132,9 +135,9 @@ def sample(text, fam, rng, hide_kind, strength, size=None, weight=None, hard=Tru
 HIDE_KINDS = ["gauss", "box3", "box1", "blocks", "blocks_smooth", "none"]
 def random_hide(rng, top=1.0, vary=False):
     if vary:   # version 2: more tools, and most of the effort where reading is hard but possible
-        kind = str(rng.choice(["gauss", "box3", "box1", "decay", "blocks", "blocks_smooth", "blocks_sampled", "none", "cover"], p=[.28, .12, .03, .03, .415, .05, .05, .02, .005])); u = rng.random()
-        if "blocks" in kind: return kind, float(rng.uniform(.1, .6) if u < .8 else rng.uniform(0, .1) if u < .85 else rng.uniform(.6, 1.0))
-        return kind, float(rng.uniform(.05, .34) if u < .85 else rng.uniform(0, .05) if u < .9 else rng.uniform(.34, .7))
+        kind = str(rng.choice(["gauss", "box3", "box1", "decay", "blocks", "blocks_smooth", "blocks_sampled", "none", "cover", "shape"], p=[.27, .12, .03, .03, .41, .05, .05, .02, .005, .015])); u = rng.random()
+        if "blocks" in kind: return kind, float(rng.uniform(.1, .62) if u < .85 else rng.uniform(0, .1) if u < .89 else rng.uniform(.62, 1.6))
+        return kind, float(rng.uniform(.06, .36) if u < .82 else rng.uniform(0, .06) if u < .86 else rng.uniform(.36, 1.5) if u < .94 else rng.uniform(.36, .6))
     kind = str(rng.choice(HIDE_KINDS, p=[.3, .15, .05, .4, .07, .03]))
     lim = .75 if "blocks" in kind else .36
     return kind, float(rng.uniform(0, lim * top))

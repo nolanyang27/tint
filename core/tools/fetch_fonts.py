@@ -11,9 +11,10 @@ SPLITS = {
   # version 1 trains on these 15
   "train15": "lato montserrat poppins ibmplexsans sourcesans3 dmsans ptsans firasans karla rubik barlow merriweather lora jetbrainsmono courierprime".split(),
   # version 2 adds these
-  "trainmore": "mulish cabin publicsans librefranklin manrope outfit urbanist plusjakartasans figtree lexend titilliumweb hind asap archivo overpass exo2 signika oxygen quicksand nunito raleway sora spacegrotesk notoserif ebgaramond crimsonpro bitter playfairdisplay librebaskerville zillaslab ibmplexmono sourcecodepro spacemono inconsolata comicneue atkinsonhyperlegible assistant varelaround carlito tinos gelasio redhatdisplay redhattext bevietnampro epilogue onest instrumentsans schibstedgrotesk hankengrotesk".split(),
+  "trainmore": "mulish cabin publicsans librefranklin manrope outfit urbanist plusjakartasans lexend titilliumweb archivo overpass exo2 signika oxygen quicksand nunito raleway sora spacegrotesk notoserif ebgaramond crimsonpro playfairdisplay librebaskerville zillaslab ibmplexmono sourcecodepro spacemono inconsolata comicneue atkinsonhyperlegible assistant varelaround carlito tinos gelasio redhatdisplay redhattext bevietnampro epilogue onest instrumentsans schibstedgrotesk hankengrotesk".split(),
   "dev": "opensans worksans albertsans ptserif".split(),
-  "test": "arimo inter roboto sourceserif4".split(),
+  "test": "arimo inter roboto sourceserif4".split(),        # never trained on; also shown in the app
+  "sealed": "figtree asap bitter hind".split(),              # never trained on and never shown anywhere before the final test
 }
 def get(url):
     for i in range(3):
