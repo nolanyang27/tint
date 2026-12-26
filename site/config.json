@@ -53,7 +53,7 @@
         "strength": 0.08
       },
       {
-        "name": "swappy 2x",
+        "name": "ksnip 2x",
         "strength": 0.27
       },
       {
@@ -88,7 +88,7 @@
       }
     ]
   },
-  "toolsNote": "Default settings read from each tool's code, on 14-pixel text, or 28 on a 2x screen.",
+  "toolsNote": "Default settings read from each tool's code, on 14-pixel text, or 28 on a 2x screen. This page draws a smooth blur of that strength, and a tool's own can look different.",
   "cover": {
     "color": [
       27,
@@ -99,6 +99,7 @@
     "widthEm": 24
   },
   "results": {
+    "apps": "We also blurred made-up tickets in three real apps at their default settings, 12 per app on each kind of screen. On a sharp screen, our AI's first guess was right for 11 from ksnip, 11 from an older KDE Spectacle and 1 from swappy. On a normal screen it got none of 36.",
     "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on. We did use them to check progress. Three are sans-serif. The serif one is much harder: 31% at blur 29%. Saving as a JPEG makes it harder too. Where our AI reads 0%, the picture still holds clues, so it isn't safe.",
     "rows": [
       {

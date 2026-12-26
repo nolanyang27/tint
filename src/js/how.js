@@ -66,7 +66,8 @@ function results({ results }) {
       el("thead", {}, el("tr", {}, ...["How it was hidden", "Our AI now", "Version 1"].map(t => el("th", { scope: "col", textContent: t })))),
       el("tbody", {}, ...results.rows.map(r => el("tr", {},
         el("th", { scope: "row" }, `${r.test} ${Math.round(r.strength * 100)}%`, el("small", { textContent: r.where ?? "" })),
-        cell(r, r.right, `${r.low} to ${r.high}%, ${r.n} secrets`), cell(r, r.before))))));
+        cell(r, r.right, `${r.low} to ${r.high}%, ${r.n} secrets`), cell(r, r.before))))),
+    el("p", { textContent: results.apps }));
 }
 
 // 1,000 made-up secrets, recorded with this same reader by tools/thousand.mjs.
