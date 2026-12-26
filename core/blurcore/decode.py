@@ -1,5 +1,8 @@
 """Turn the network's scores into an answer and an honest count of what is left.
 
+This only ever runs on pictures that blurcore.picture drew itself from a made-up secret. Nothing in this
+folder opens an image file, and there is no command that takes a picture and prints text. Keep it that way.
+
 The network gives a score per step and character. Let p(s) be the total CTC
 probability of string s. For a format L (say, phone numbers) the chance that the
 secret is s, given that it fits L, is p(s) / Z with Z the sum of p over all of L.

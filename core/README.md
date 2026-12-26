@@ -38,4 +38,4 @@ python tools/export_web.py --run v2
 python -m pytest tests
 ```
 
-Training ran on a 4-core CPU. Dev names, dev typefaces and the final test typefaces never appear in training.
+`web/version.json` says which version the shipped network is. Training ran on a 4-core CPU. Dev names, dev typefaces and the final test typefaces never appear in training.
