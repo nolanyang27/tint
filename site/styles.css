@@ -220,4 +220,6 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
 @media print { * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .window, .reading { overflow: visible; } }
 @media (max-width: 360px) { .switch span { padding-inline: 9px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }
-@media (max-height: 760px) and (min-width: 761px) { main { padding-block: 12px; } .envelope { padding-block: 24px; } .window { height: 128px; } .reading { height: 58px; } .controls { margin-top: 12px; padding-top: 14px; } }
+/* laptops: keep the cover button on the first screen */
+@media (max-height: 850px) and (min-width: 761px) { main { padding-block: 14px; } .envelope { padding-block: 26px; } .top { margin-bottom: 14px; } .address p { max-width: 70ch; } .own { margin-top: 10px; } .window { height: 132px; } .reading { height: 62px; } .controls { margin-top: 14px; padding-top: 16px; } }
+@media (max-height: 700px) and (min-width: 761px) { main { padding-block: 8px; } .envelope { padding-block: 18px; } .top { margin-bottom: 10px; } .address p { font-size: 17px; } .stamp { min-height: 132px; padding-block: 12px; } .window { height: 104px; } .reading { height: 54px; margin-top: 6px; } .controls { margin-top: 10px; padding-top: 12px; } }

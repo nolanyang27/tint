@@ -39,7 +39,7 @@ flowchart LR
 
 - **Network.** Convolutional layers, then four attention layers, with a CTC output, about 4.2 million weights. Trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
 - **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it, shown as the number of guesses our AI needs. Above 100 million it takes in more than 90%, because the largest counts ran too low on typefaces the network never saw. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
-- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it. See [`src/js/cover.js`](src/js/cover.js).
+- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it, or when no other line starts where the text does, as with right-aligned text. The cover's width doesn't follow the text, but its height can vary a little. See [`src/js/cover.js`](src/js/cover.js).
 - **Browser.** ONNX Runtime Web in a worker. Tests check that it matches the Python version.
 
 ## Results
@@ -58,7 +58,7 @@ Every test uses made-up secrets, typefaces the network never trained on, and nam
 
 Each row is 1,400 secrets: phone numbers, cards, codes, names, emails, addresses and random strings in equal parts. Version 1 had 15 training typefaces and no attention layers. The network now has 60 and four, and about 7.5 hours of training in all, on a 4-core CPU.
 
-The table mixes seven kinds of secret, on 28-pixel text for the sharp-screen rows and 14-pixel text for the normal-screen rows. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so their counts are higher: 714 of 1,000 at blur 0.29, and 1 of 1,000 at 0.54.
+The table mixes seven kinds of secret. The four median rows use 28-pixel text for a sharp screen and 14-pixel text for a normal one. The 0.10 and 0.20 rows use random sizes from 12 to 56 pixels. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so they are a different test: 714 of 1,000 at blur 0.29, and 1 of 1,000 at 0.54.
 
 The 78% and 31% split is provisional until the final test. Saving as JPEG at quality 90 brings the 66% down to 52% (560 pictures).
 
@@ -66,7 +66,7 @@ The 78% and 31% split is provisional until the final test. Saving as JPEG at qua
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
 | Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. [Table](docs/cover-test.md) |
-| Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box, 1.2% with our cover, the same as guessing blind |
+| Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box. With a cover whose size says nothing it's 1.2%, the same as guessing blind. We calculated that one (10 out of 868), we didn't measure it |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
 | By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
 | Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 10.5%. 6x6: 78.9%, 55.3%. 8x8: 97.7%, 91.4%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
@@ -130,7 +130,8 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 
 - [PixelProof](https://github.com/aaditripi18/pixelproof) (2026) tested a neural attack and a search attack on 368 blur and pixelation settings, including with the font unknown. Its site has an in-browser redactor that pads the box and checks its own output. The attacks themselves run offline.
 - [DataBlur's study](https://datablur.app/blog/blur-recovery-study) (2026) ran a search attack on 480 cases, with the font known and no machine learning.
-- [UnPixel](https://github.com/oioio-space/unpixel) is a command-line tool that guesses pixelated and blurred text by trying nine bundled fonts.
+- [UnPixel](https://github.com/oioio-space/unpixel) is a command-line tool and Go library that guesses pixelated and blurred text. It tries nine bundled fonts, and works best when you tell it the font.
+- [Redaction Checker](https://maxintel.org/redaction-checker.html) guesses blurred or pixelated text in the browser with a search attack. You mark and type a readable word in the same font, and that font has to be installed on your computer. It shows its best guesses, and advises a solid box but doesn't add one. Tint isn't told the font, counts the guesses, never shows the text in an uploaded picture, and covers it.
 - [BlurShot](https://blurshot.io/unblur-image) redacts pictures in the browser and has a live demo that cracks a blurred or pixelated four-digit PIN when it knows the font.
 - [redacted.to](https://www.redacted.to/tools/text-unredactor/) guesses pixelated text in the browser once you pick from four fonts.
 - [Hill, Zhou, Saul and Shacham (2016)](https://crysp.petsymposium.org/popets/2016/popets-2016-0047.pdf) recovered blurred and pixelated text with hidden Markov models and recommended solid bars.
@@ -141,4 +142,4 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 
 - **Fonts:** 72 families from Google Fonts, used for training, tuning and testing, all under the SIL Open Font License 1.1. The list is in [`core/fonts/FONTS.md`](core/fonts/FONTS.md).
 - **Names:** 1990 US Census frequency lists, public domain. First and last names are paired at random.
-- **Libraries:** ONNX Runtime Web (MIT), PyTorch, NumPy, Numba, OpenCV, Pillow, Playwright and esbuild. Tesseract (Apache 2.0) is used only for comparison.
+- **Libraries:** ONNX Runtime Web (MIT), ONNX and ONNX Runtime, PyTorch, NumPy, Numba, OpenCV, Pillow, Matplotlib, pytest, Playwright and esbuild. Tesseract (Apache 2.0), through pytesseract, is used only for comparison.
