@@ -36,7 +36,7 @@ footer.bar p { margin: 0; }
 .envelope { background: var(--face); border-radius: 6px; padding: var(--pad); box-shadow: 0 2px 0 #1a2c66, 0 24px 48px -18px rgb(10 18 50 / .55); }
 h1 { font-weight: 720; font-stretch: 108%; font-size: clamp(33px, 3.6vw, 51px); line-height: 1.04; letter-spacing: -.022em; margin: 0 0 12px; text-wrap: balance; }
 h2 { font-weight: 700; font-stretch: 106%; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.12; letter-spacing: -.012em; margin: 0 0 10px; text-wrap: balance; }
-.address p { margin: 0; color: var(--soft); max-width: 56ch; font-size: 18px; }
+.address p { margin: 0; color: var(--soft); max-width: 64ch; font-size: 18px; text-wrap: pretty; }
 .top { display: grid; grid-template-columns: 1fr auto; gap: 24px 40px; align-items: start; margin-bottom: 18px; }
 
 /* the stamp: how many secrets are still possible */
@@ -62,7 +62,7 @@ h2 { font-weight: 700; font-stretch: 106%; font-size: clamp(24px, 2.4vw, 32px); 
 
 .controls { display: grid; grid-template-columns: minmax(270px, 1.15fr) minmax(280px, 1.35fr) minmax(170px, .7fr) auto; gap: 20px 32px; align-items: start; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--edge); }
 .field { border: 0; margin: 0; padding: 0; min-width: 0; }
-.field > label, legend { display: block; font-weight: 600; font-size: 16px; margin-bottom: 6px; padding: 0; }
+.field > label:not(.pick), legend { display: block; font-weight: 600; font-size: 16px; margin-bottom: 6px; padding: 0; }
 .hint { margin: 6px 0 0; color: var(--soft); font-size: 15px; line-height: 1.4; }
 .hint.wrong { color: #a3142a; font-weight: 600; }
 input[type=text], select { font: inherit; color: inherit; width: 100%; height: 48px; padding: 0 12px; background: var(--paper); border: 1px solid #8592b3; border-radius: 6px; }
@@ -97,14 +97,14 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .ticks button:hover { color: var(--ink); text-decoration: underline; }
 
 /* check a picture */
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; margin-top: 24px; align-items: start; }
+.desk { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; align-items: start; }
 .sheet { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 6px; padding: 10px; text-align: center; }
 .sheet.drop { outline: 3px dashed var(--field); outline-offset: -8px; }
 .sheet canvas { display: block; margin: 0 auto; max-width: 100%; touch-action: none; cursor: crosshair; }
 .side { display: grid; gap: 16px; }
 .side .stamp { width: 100%; }
 .side .verdict { margin: 0; }
-.pick { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; }
+.pick { cursor: pointer; line-height: 1.35; display: flex; gap: 10px; align-items: baseline; padding: 5px 0; }
 .pick input { accent-color: var(--ink); width: 17px; height: 17px; flex: none; transform: translateY(2px); }
 .after { display: grid; gap: 10px; }
 .open-row { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-top: 20px; }
@@ -124,7 +124,24 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .answer { position: relative; font-weight: 600; font-size: clamp(24px, 4.4vw, 50px); }
 .answer span { background: var(--marker); }
 .answer small { display: block; font-size: 17px; font-weight: 400; color: var(--soft); margin-top: 8px; }
-.lengths { margin-top: 52px; padding-top: 34px; border-top: 1px solid var(--edge); }
+.thousand { margin: 52px calc(-1 * var(--pad)) 0; padding: 36px var(--pad) 32px; background: var(--field); color: #fff; }
+.thousand h2 { margin-bottom: 4px; }
+.tally { margin: 0 0 18px; font-size: 21px; color: var(--marker); font-weight: 600; font-variant-numeric: tabular-nums; }
+.thousand canvas { display: block; width: 100%; height: auto; }
+.dots-row { display: flex; align-items: center; gap: 24px; margin-top: 20px; }
+.dots-row .switch { color: var(--ink); flex: none; }
+.dots-row input[type=range] { margin: 0; }
+.dots-row input[type=range]::-webkit-slider-runnable-track { background: #a9b8e2; }
+.dots-row input[type=range]::-moz-range-track { background: #a9b8e2; }
+.dots-row output { flex: none; min-width: 205px; font-variant-numeric: tabular-nums; }
+.thousand #dots-note { margin: 12px 0 0; color: #d3dcf4; font-size: 16px; }
+.thousand :focus-visible { outline-color: var(--marker); }
+#results dl { display: grid; gap: 22px; margin: 18px 0 0; }
+#results:not(:empty) { margin-top: 46px; }
+#results dl > div { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: baseline; }
+#results dt { font-weight: 760; font-size: 40px; letter-spacing: -.02em; line-height: 1; }
+#results dd { margin: 0; max-width: 60ch; }
+.lengths { margin-top: 44px; }
 .lengths > p { max-width: 64ch; margin: 0 0 22px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .pair figure { margin: 0; }
@@ -155,6 +172,8 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 16px; }
   .controls .strength { order: -2; }
   .controls .cover { order: -1; width: 100%; }
   .ticks { height: 34px; }
+  .dots-row { flex-wrap: wrap; }
+  #results dl > div { grid-template-columns: 1fr; gap: 6px; }
   .desk, .pair, .steps li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }

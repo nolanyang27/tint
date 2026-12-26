@@ -8,13 +8,14 @@ const config = await (await fetch("config.json")).json();
 document.title = config.name;
 document.querySelector("[data-name]").textContent = config.name;
 
+const recorded = fetch("thousand.json").then(r => r.ok ? r.json() : null).catch(() => null);
 const ready = (async () => {
-  await loadKinds();
+  await Promise.all([loadKinds(), recorded]);
   await ask("boot", { fonts: config.fonts });
 })();
 
 const screens = { try: startTry(config, ready), picture: null, how: null };
-const starters = { picture: () => startPicture(config, ready), how: () => startHow(config, ready) };
+const starters = { picture: () => startPicture(config, ready), how: () => startHow(config, ready, recorded) };
 
 function show() {
   const id = location.hash.slice(1) in screens ? location.hash.slice(1) : "try";
@@ -33,6 +34,6 @@ ready.then(() => {
   const mine = () => performance.getEntriesByType("resource").filter(e => e.startTime > since).length;
   setInterval(async () => {
     const n = mine() + await ask("requests");
-    line.textContent = n ? `${n} files fetched from this site since our AI loaded. Nothing you typed was sent.` : "0 network requests since our AI loaded. Your text and pictures stay on your device.";
+    line.textContent = n ? `${n} ${n === 1 ? "file" : "files"} fetched from this site since our AI loaded. Nothing you typed was sent.` : "0 network requests since our AI loaded. Your text and pictures stay on your device.";
   }, 1500);
 }).catch(() => {});

@@ -2,7 +2,9 @@
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const waiting = new Map();
 let next = 0;
-worker.onmessage = ({ data: { id, ok, error } }) => {
+export const progress = { heard: () => {} };
+worker.onmessage = ({ data: { id, ok, error, progress: bytes } }) => {
+  if (bytes) return progress.heard(bytes);
   const w = waiting.get(id); waiting.delete(id);
   error ? w.reject(new Error(error)) : w.resolve(ok);
 };

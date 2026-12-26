@@ -1,4 +1,4 @@
-import { ask, latest } from "./engine.js";
+import { ask, latest, progress } from "./engine.js";
 import { guessKind, supported, makeUp } from "./kinds.js";
 import { drawStamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
@@ -113,9 +113,11 @@ export function startTry(config, ready) {
   function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }
   new ResizeObserver(() => { if (last && !s.covered) fit(last); }).observe(win);
 
+  progress.heard = bytes => { verdict.textContent = `Loading our AI, ${(bytes / 1e6).toFixed(1)} MB so far. This happens once.`; };
+  verdict.removeAttribute("role");
   setSlider(); button.disabled = true;
   ready.then(async () => {
-    alive = true; check(s.text);
+    alive = true; verdict.setAttribute("role", "status"); check(s.text);
     await Promise.all(config.fonts.map(f => document.fonts.load(`${config.fontPx}px "${f.family}"`)));
     const end = s.strength, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!still) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);

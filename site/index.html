@@ -72,6 +72,10 @@
     <h1>Check a screenshot before you send it</h1>
     <p>Drag a box around the blurred part. You'll see the risk, never the hidden text.</p>
   </div>
+  <div class="open-row">
+    <label class="solid file"><input type="file" id="file" accept="image/*"> Open a screenshot</label>
+    <span class="hint">You can also drop one here or paste it. It stays on your device.</span>
+  </div>
   <div class="desk">
     <div class="sheet" id="sheet">
       <canvas id="pic-canvas" tabindex="0" role="application" aria-label="Your screenshot. Arrow keys move the box, Shift and arrow keys resize it."></canvas>
@@ -79,16 +83,17 @@
     <div class="side">
       <div class="stamp" id="pic-stamp"></div>
       <p class="verdict" id="pic-verdict" role="status"></p>
-      <div class="field">
+      <button class="cover" id="fix">Cover it properly</button>
+      <div class="field" id="pic-what">
         <label for="pic-kind">What's under the blur?</label>
         <select id="pic-kind"></select>
       </div>
       <fieldset class="field" id="cover-shape">
         <legend>Cover</legend>
         <label class="pick"><input type="radio" name="shape" value="line" checked> The whole line</label>
-        <label class="pick"><input type="radio" name="shape" value="box"> A fixed-size box from here to the right</label>
+        <label class="pick"><input type="radio" name="shape" value="box"> Fixed-size box, keeps the label on the left</label>
+        <p class="hint">Pick the whole line if the text is centered or right-aligned.</p>
       </fieldset>
-      <button class="cover" id="fix">Cover it properly</button>
       <div class="after" id="after" hidden>
         <button class="solid" id="download">Download PNG</button>
         <button class="solid" id="copy">Copy picture</button>
@@ -96,10 +101,6 @@
       </div>
       <p class="hint" id="pic-hint"></p>
     </div>
-  </div>
-  <div class="open-row">
-    <label class="solid file"><input type="file" id="file" accept="image/*"> Open a screenshot</label>
-    <span class="hint">You can also drop one here or paste it. It stays on your device.</span>
   </div>
 </section>
 
@@ -109,6 +110,20 @@
     <p>Here is one made-up phone number going through our network, live, in your browser.</p>
   </div>
   <ol class="steps" id="steps"></ol>
+  <div class="thousand" id="thousand" hidden>
+    <h2>One thousand secrets, one slider</h2>
+    <p class="tally" id="dots-count" role="status"></p>
+    <canvas id="dots" role="img" aria-label="One dot per secret. A yellow dot is a secret the AI read exactly."></canvas>
+    <div class="dots-row">
+      <div class="switch" role="radiogroup" aria-label="How the secrets are hidden">
+        <label><input type="radio" name="dots-hide" value="gauss"><span>Blur</span></label>
+        <label><input type="radio" name="dots-hide" value="blocks" checked><span>Pixelate</span></label>
+      </div>
+      <input id="dots-strength" type="range" min="0" step="1" aria-label="Strength">
+      <output id="dots-out" for="dots-strength"></output>
+    </div>
+    <p id="dots-note"></p>
+  </div>
   <div id="results"></div>
   <div class="lengths">
     <h2>A tight black box still leaks</h2>

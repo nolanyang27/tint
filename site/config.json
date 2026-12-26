@@ -3,6 +3,7 @@
   "repo": "",
   "fontPx": 32,
   "maxLength": 32,
+  "sampleBlur": 0.15,
   "start": {
     "kind": "phone",
     "text": "(415) 555-0137",
@@ -82,7 +83,7 @@
       42,
       92
     ],
-    "heightEm": 2.4,
+    "heightEm": 2,
     "widthEm": 24
   },
   "results": []
