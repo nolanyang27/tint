@@ -1,0 +1,22 @@
+{
+  "name": "Blur Isn't Hiding",
+  "repo": "",
+  "fontPx": 32,
+  "maxLength": 32,
+  "start": { "kind": "phone", "text": "(415) 555-0137", "font": "Inter", "hide": "gauss", "strength": 0.15 },
+  "slider": { "gauss": { "min": 0.05, "max": 0.6, "step": 0.01 }, "blocks": { "min": 0.07, "max": 0.6, "step": 0.01 } },
+  "fonts": [
+    { "family": "Inter", "label": "Inter" },
+    { "family": "Arimo", "label": "Arimo (Arial shapes)" },
+    { "family": "Roboto", "label": "Roboto" },
+    { "family": "Source Serif 4", "label": "Source Serif" }
+  ],
+  "fontsNote": "The AI never saw these four typefaces in training.",
+  "tools": {
+    "gauss": [ { "name": "GIMP", "strength": 0.11 }, { "name": "swappy", "strength": 0.44 }, { "name": "ksnip", "strength": 0.54 } ],
+    "blocks": [ { "name": "Greenshot", "strength": 0.36 }, { "name": "Spectacle", "strength": 0.43 }, { "name": "Satty", "strength": 0.57 } ]
+  },
+  "toolsNote": "Default settings read from each tool's code, on 14-pixel text.",
+  "cover": { "color": [27, 42, 92], "heightEm": 2.4, "widthEm": 24 },
+  "results": []
+}
