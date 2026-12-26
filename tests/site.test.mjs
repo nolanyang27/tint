@@ -361,4 +361,21 @@ test("on a phone the cover is in view after pressing the button, and an early pr
   assert.match(await text(other, "#strength-out"), /27%/); await context.close();
 });
 
+test("coarse blocks beside the cover are hidden too, even when the box is drawn too small", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 1000 } }); await idle(page);
+  const bytes = await page.evaluate(async () => {
+    const c = new OffscreenCanvas(900, 520), g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 520);
+    const row = (x, y, size, n) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgb(${220 + i * 5 % 11},${221 + i * 5 % 11},${224 + i * 5 % 11})`; g.fillRect(x + i * size, y, size, size); } };
+    row(180, 200, 54, 8); row(160, 259, 36, 10);
+    return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer()));
+  });
+  for (const shape of ["line", "box"]) for (const [x, y, w, h] of [[158, 270, 360, 12], [200, 262, 60, 28], [156, 255, 370, 44]]) {
+    await page.setInputFiles("#file", { name: "blocks.png", mimeType: "image/png", buffer: Buffer.from(bytes) }); await idle(page);
+    const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / 900; await page.check(`[name=shape][value=${shape}]`);
+    await page.mouse.move(b.x + x * k, b.y + y * k); await page.mouse.down(); await page.mouse.move(b.x + (x + w) * k, b.y + (y + h) * k, { steps: 4 }); await page.mouse.up(); await page.click("#fix");
+    if (!/^Covered/.test(await text(page, "#pic-verdict"))) continue;
+    const { odd } = await traces(page, [255, 255, 255]); assert.ok(odd === 0 || odd === 54 * 54 * 8, `${shape} ${x},${y}: ${odd} pixels left`);
+  }
+});
+
 });

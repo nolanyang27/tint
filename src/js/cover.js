@@ -56,10 +56,10 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     return edge;
   }
   // Does the same change sit in the same place well beyond this row? Then it's page layout.
-  function runsOn(x, y, step) {
+  function runsOn(x, y, step, size = em) {
     const a = Math.max(0, x - Math.round(em / 4)), b = Math.min(W, x + Math.round(em / 4) + 1), here = strict ? null : color(a, b, y);
     for (const d of [0.5, 1, 2, 3, 4, 5, LAYOUT]) {
-      const v = Math.round(y + step * d * em);
+      const v = Math.round(y + step * d * size);
       if (!within(v)) return d > 1;
       if (!strict && color(a, b, v).some((s, k) => Math.abs(s - here[k]) > 0.6)) return false;
       for (let i = -2; i <= 2; i++) if (x + i >= 0 && x + i < W && apart(x + i, v, [0, 1, 2].map(k => px(x + i, y, k))) > noise) return false;
@@ -156,19 +156,43 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     const start = Math.max(0, near ? first - Math.floor(Math.min(gap / 2, half)) : Math.floor(Math.floor((first - half) / half) * half)), wide = Math.round(widthEm * em), stop = Math.min(W, start + wide);
     let spill = to > stop;                          // otherwise only the whole line hides it
     for (let y = top; y < bottom && !spill; y++) spill = [[near && gap < em ? -1 : start - 1, -1], [stop, 1]].some(([x, s]) => x >= 0 && x < W && side(x, s, y, [0, 1, 2].map(k => px(x, y, k))).glow !== undefined);
+    // Something with a hard edge, such as a pixelated block, may run on past the cover's side.
+    const above = Math.max(0, top - 1), below = Math.min(H - 1, bottom), slack = strict ? 0 : 4;
+    const touched = u => {
+      const a = [0, 1, 2].map(k => px(u, above, k)), b = [0, 1, 2].map(k => px(u, below, k)); let rows = 0;
+      for (let y = top; y < bottom; y++) if (apart(u, y, a) > slack && apart(u, y, b) > slack && apart(u, y, rowColor(y)) > slack && ++rows > 3) return true;
+      return false;
+    };
+    spill ||= [start - 1, start, stop - 1, stop].some(u => u >= 0 && u < W && touched(u));
     if (!spill) { x = start; w = stop - start; }
   }
 
   // The cover must not end partway through the next line. Move its edge on to clear ground, or say it couldn't.
+  const size = Math.max(em, (up + down) / 1.5);   // a thin box makes the letters look smaller than they are
   const busy = (y, step) => {
     if (!within(y)) return false;
     const near = Math.round(em / 4); let sum = 0, done = x;
-    for (let u = x; u < x + w - 1; u++) if (apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) > (strict ? 0 : 8) && !runsOn(u, y, step)) { const a = Math.max(done, u - near), b = Math.min(x + w, u + near + 1); sum += Math.max(0, b - a); done = Math.max(done, b); }
-    return sum > CUT * em;
+    for (let u = x; u < x + w - 1; u++) if (apart(u + 1, y, [0, 1, 2].map(k => px(u, y, k))) > (strict ? 0 : 8) && !runsOn(u, y, step, size)) { const a = Math.max(done, u - near), b = Math.min(x + w, u + near + 1); sum += Math.max(0, b - a); done = Math.max(done, b); }
+    return sum > CUT * em || uneven(y, step) > CUT * em;
   };
+  // Coarse blocks and soft JPEG lines change color too rarely or too gently for that. Look for stretches that stand
+  // out from the row and aren't one flat color, as the side of a card or a button would be.
+  function uneven(y, step) {
+    const slack = strict ? 0 : 4, usual = rowColor(y); let total = 0;
+    for (let u = x; u < x + w; u++) {
+      if (apart(u, y, usual) <= slack) continue;
+      const a = u; while (u < x + w && apart(u, y, usual) > slack) u++;
+      if (u - a < 8) continue;
+      const c = [0, 1, 2].map(k => px(a + 3, y, k)); let flat = true, loose = 0;
+      for (let v = a + 3; v < u - 3; v++) if (apart(v, y, c) > slack) { flat = false; break; }
+      if (!flat) for (let v = a; v < u; v++) if (!runsOn(v, y, step, size)) loose++;
+      total += loose;
+    }
+    return total;
+  }
   const onward = (y, step) => {                   // how many more rows to cover
     const some = Math.round(0.4 * em);
-    for (let n = 0, run = 0; n <= TALL * em; n++) { run = busy(y + step * n, step) ? 0 : run + 1; if (run === n + 1 && run === CLEAN_ROWS) return 0; if (run === Math.max(CLEAN_ROWS, some)) return n + 1; }
+    for (let n = 0, run = 0; n <= TALL * size; n++) { run = busy(y + step * n, step) ? 0 : run + 1; if (run === n + 1 && run === CLEAN_ROWS) return 0; if (run === Math.max(CLEAN_ROWS, some)) return n + 1; }
     return null;
   };
   let cut = false;
