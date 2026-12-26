@@ -238,8 +238,8 @@ test("the Try it cover replaces the picture, not just hides it", async () => {
 
 test("see-through pictures and colored text are measured, and a red button isn't called readable", async () => {
   const page = await open("picture");
-  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); assert.match(await text(page, "#pic-verdict"), /This can be read/);
-  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); assert.match(await text(page, "#pic-verdict"), /This can be read/);
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#000", paper: null }); await until(page, "#pic-verdict", "This can be read");
+  await openBlurred(page, { text: "(415) 555-0137", sigma: 0.12, ink: "#d00000", paper: "#3e3e3e" }); await until(page, "#pic-verdict", "This can be read");
   await openBlurred(page, { text: "\u2588\u2588\u2588\u2588\u2588", sigma: 0.02, ink: "#d00000" }); assert.match(await text(page, "#pic-verdict"), /doesn't look like|couldn't pin/);
 });
 
