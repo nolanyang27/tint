@@ -28,10 +28,10 @@ raw = load(a.run); model_info = dict(weights=sum(p.numel() for n, p in raw.named
 torch.onnx.export(Named(model), (torch.zeros(1, 1, 24, 160),), tmp, input_names=["strip"], output_names=["scores"], dynamic_axes={"strip": {3: "W"}, "scores": {1: "T"}}, opset_version=17, dynamo=False)
 g = onnx.load(tmp); keep, casts = [], []
 for t in g.graph.initializer:              # store weights as 8-bit, one scale per output channel; compute in 32-bit
-    if t.data_type == TensorProto.FLOAT and np.prod(t.dims) > 2000 and len(t.dims) == 4:
-        w = numpy_helper.to_array(t); n = t.name; sc = np.abs(w).reshape(len(w), -1).max(1) / 127 + 1e-12
-        keep += [numpy_helper.from_array(np.round(w / sc[:, None, None, None]).astype(np.int8), n + "_i8"), numpy_helper.from_array(sc.astype(np.float32), n + "_scale")]
-        casts.append(helper.make_node("DequantizeLinear", [n + "_i8", n + "_scale"], [n], axis=0))
+    if t.data_type == TensorProto.FLOAT and np.prod(t.dims) > 2000 and len(t.dims) in (2, 4):
+        w = numpy_helper.to_array(t); n = t.name; ax = 0 if w.ndim == 4 else 1; sc = np.abs(w).max(tuple(i for i in range(w.ndim) if i != ax), keepdims=True) / 127 + 1e-12
+        keep += [numpy_helper.from_array(np.round(w / sc).astype(np.int8), n + "_i8"), numpy_helper.from_array(sc.ravel().astype(np.float32), n + "_scale")]
+        casts.append(helper.make_node("DequantizeLinear", [n + "_i8", n + "_scale"], [n], axis=ax))
     else: keep.append(t)
 del g.graph.initializer[:]; g.graph.initializer.extend(keep); nodes = casts + list(g.graph.node); del g.graph.node[:]; g.graph.node.extend(nodes)
 onnx.checker.check_model(g); onnx.save(g, OUT / "reader.onnx")

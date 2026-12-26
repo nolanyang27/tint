@@ -1,8 +1,8 @@
-"""one offline page with hidden pictures, for a person to read.
+"""One offline page with hidden pictures, for a person to read.
 
     python tools/make_reading_test.py --out /path/reading-test.html
-Answers sit in the page only as salted hashes, so looking at the source gives nothing away. The key is
-written next to --key so the same pictures can be scored by the network.
+Answers sit in the page only as salted hashes, so looking at the source gives nothing away. 
+    python tools/make_reading_test.py --score v2      # the network on the same 24 pictures, by the same rules
 """
 import argparse, base64, hashlib, json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
@@ -23,8 +23,18 @@ img{max-width:100%;height:64px;object-fit:contain;object-position:left;image-ren
 <script>const Q=__Q__;const q=document.getElementById("q");Q.forEach((x,i)=>{const f=document.createElement("figure"),l=document.createElement("label"),m=document.createElement("img"),n=document.createElement("input");l.textContent=`${i+1}. A ${x.kind}`;l.htmlFor="i"+i;m.src=x.src;m.alt="Hidden "+x.kind;n.id="i"+i;n.autocomplete="off";n.spellcheck=false;f.append(l,m,n);q.append(f)});
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");async function h(s){return[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("")}
 document.getElementById("b").onclick=async()=>{const c={};let k=0;for(const[i,x]of Q.entries()){const ok=await h(x.salt+norm(document.getElementById("i"+i).value))===x.hash;c[x.cell]??=[0,0];c[x.cell][1]++;if(ok){c[x.cell][0]++;k++}}const r=document.getElementById("r");r.hidden=false;r.textContent=`Exactly right: ${k} of 24\\n`+Object.entries(c).sort().map(([a,b])=>`${a}: ${b[0]} of ${b[1]}`).join("\\n")+"\\n\\nCopy these scores.";r.scrollIntoView()}</script></html>"""
+def score(run):
+    from collections import defaultdict
+    from blurcore.decode import read
+    from blurcore.evaluate import load, scores
+    norm = lambda t: "".join(c for c in t.lower() if c.isalnum()); it = scores(load(run), build()); C = defaultdict(list)
+    for t in it: C[f"{'blur' if t['hide'] == 'gauss' else 'blocks'} {t['strength']}"].append(norm(read(t["z"], t["kind"])["texts"][0]) == norm(t["text"]))
+    print(run, "exactly right:", sum(map(sum, C.values())), "of", len(it)); [print(f"  {k}: {sum(v)} of {len(v)}") for k, v in sorted(C.items())]
+
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); a.add_argument("--out", required=True); a = a.parse_args(); Q = []; rng = np.random.default_rng()
+    a = argparse.ArgumentParser(); a.add_argument("--out"); a.add_argument("--score"); a = a.parse_args()
+    if a.score: score(a.score); raise SystemExit
+    Q = []; rng = np.random.default_rng()
     for t in build():
         salt = rng.bytes(8).hex(); n = "".join(c for c in t["text"].lower() if c.isalnum()); src = "data:image/png;base64," + base64.b64encode(cv2.imencode(".png", t["img"].astype(np.uint8))[1]).decode()
         Q.append(dict(kind={"code": "code (letters and digits)"}.get(t["kind"], t["kind"] + (" number" if t["kind"] == "phone" else "")), src=src, salt=salt, hash=hashlib.sha256((salt + n).encode()).hexdigest(), cell=f"{'blur' if t['hide'] == 'gauss' else 'blocks'} {t['strength']}"))
