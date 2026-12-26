@@ -295,4 +295,12 @@ test("a failed download is reported on Try it, not left loading", async () => {
   }
 });
 
+test("the sample stays hidden until the visitor asks for it, and what they type is theirs to see", async () => {
+  const page = await open("try"); await until(page, "#try-verdict", "Our AI read it exactly");
+  const dots = () => page.evaluate(() => getComputedStyle(document.querySelector("#secret")).webkitTextSecurity);
+  assert.equal(await dots(), "disc"); await page.click("#show"); assert.equal(await dots(), "none");
+  await page.click("#make-up"); assert.equal(await dots(), "disc"); await page.focus("#show"); assert.equal(await dots(), "disc");
+  await page.fill("#secret", "Mara Ellison"); await page.focus("#strength"); assert.equal(await dots(), "none");
+});
+
 });

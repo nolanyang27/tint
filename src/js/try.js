@@ -121,19 +121,23 @@ export function startTry(config, ready) {
     last = null; canvas.width = canvas.height = 1; reading.replaceChildren(); verdict.textContent = "";
     stamp.wait(meter, "Waiting for a secret");
   }
+  // Nobody should have to take the match on trust: a secret the visitor didn't type stays hidden until they press Show.
+  const veil = document.querySelector(".veil"), show = $("show");
+  function reveal(on) { veil.classList.toggle("shown", on); show.textContent = on ? "Hide" : "Show"; show.setAttribute("aria-pressed", on); check(s.text); }
   function check(text) {
     const hint = $("secret-hint"), bad = !supported(text);
     hint.classList.toggle("wrong", bad);
-    hint.textContent = bad ? `Our AI hasn't learned ${[...text].find(c => !supported(c))} yet. Use letters, digits and common symbols.` : text.length >= config.maxLength ? `That's the longest it takes, ${config.maxLength} characters.` : text.trim() ? "Made up is best. It never leaves this page." : "Type something to hide.";
+    hint.textContent = bad ? `Our AI hasn't learned ${[...text].find(c => !supported(c))} yet. Use letters, digits and common symbols.` : text.length >= config.maxLength ? `That's the longest it takes, ${config.maxLength} characters.` : text.trim() ? (veil.classList.contains("shown") ? "Made up is best. It never leaves this page." : "Press Show to check our AI's answer, or type your own.") : "Type something to hide.";
     button.disabled = bad || !text.trim();
     return text.trim() && !bad;
   }
 
-  secret.oninput = () => { s.text = secret.value; read(); };
+  secret.oninput = () => { s.text = secret.value; reveal(true); read(); };
+  show.onclick = () => reveal(!veil.classList.contains("shown"));
   slider.oninput = () => { s.strength = +slider.value; label(); uncover(); read(); };
   font.onchange = () => { s.font = font.value; read(); };
   form.onchange = e => { if (e.target.name === "hide") { s.hide = e.target.value; setSlider(); uncover(); read(); } };
-  $("make-up").onclick = () => { secret.value = s.text = makeUp(guessKind(s.text)); read(); };
+  $("make-up").onclick = () => { secret.value = s.text = makeUp(guessKind(s.text)); reveal(false); read(); };
   form.onsubmit = e => { e.preventDefault(); s.covered ? uncover() : cover(); read(); };
   function cover() { s.covered = true; win.classList.add("covered"); button.textContent = "Take the cover off"; button.classList.add("off"); canvas.setAttribute("aria-label", "A solid cover"); }
   function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }

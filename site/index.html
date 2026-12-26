@@ -51,7 +51,10 @@
         <label for="secret">Your secret</label>
         <button type="button" class="quiet small" id="make-up">Make one up</button>
       </div>
-      <input id="secret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="veil">
+        <input id="secret" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="secret-hint">
+        <button type="button" class="small" id="show" aria-pressed="false">Show</button>
+      </div>
       <p class="hint" id="secret-hint"></p>
     </div>
     <div class="field strength">

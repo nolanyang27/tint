@@ -74,6 +74,12 @@ button, .file { font: inherit; font-weight: 600; cursor: pointer; border-radius:
 .small { min-height: 30px; padding: 0 10px; font-size: 15px; }
 .address a { color: var(--ink); font-weight: 600; }
 .secret .row { margin-bottom: 8px; }
+/* the secret stays hidden until someone wants to check the AI's answer against it */
+.veil { position: relative; }
+.veil input { padding-right: 76px; }
+.veil:not(.shown):not(:focus-within) input, .veil:not(.shown):has(#show:focus) input { -webkit-text-security: disc; }
+#show { position: absolute; right: 6px; top: 6px; min-height: 36px; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+#show:hover { background: #dbe3f2; }
 .solid { background: var(--ink); color: #fff; }
 .solid:hover { background: #27345f; }
 .cover { background: var(--press); color: #fff; font-size: 19px; min-height: 56px; padding: 0 26px; white-space: nowrap; }
