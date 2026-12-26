@@ -13,7 +13,8 @@ const parts = await Promise.all(Array.from({ length: lanes }, async (_, lane) =>
   return page.evaluate(async ({ lane, lanes, n, strengths }) => {
     const ort = await import("/ort/ort.wasm.min.mjs"); ort.env.wasm.numThreads = 1;
     ort.env.wasm.wasmBinary = await (await import("/_src/js/download.js")).unpack("/ort/runtime.bin");
-    const { loadReader } = await import("/_src/core/reader.js"), { mulberry } = await import("/_src/core/core.js");
+    const { loadReader } = await import("/_src/core/reader.js");
+    const mulberry = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
     const config = await (await fetch("/config.json")).json();
     for (const f of config.fonts) document.fonts.add(await new FontFace(f.family, `url(/fonts/${f.file})`).load());
     const reader = await loadReader({ ort, base: "/core/" }), out = [];

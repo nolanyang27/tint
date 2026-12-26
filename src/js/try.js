@@ -1,6 +1,6 @@
 import { ask, latest, progress } from "./engine.js";
 import { guessKind, supported, makeUp, everyone } from "./kinds.js";
-import { gaussianBlur, pixelate } from "../core/core.js";
+import { gaussianBlur, pixelate } from "../core/reader.js";
 import { drawStamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 

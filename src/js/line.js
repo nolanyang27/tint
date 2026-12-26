@@ -24,6 +24,7 @@ export function lineCrops(gray, w, h) {
   mid /= sum;
   let x0 = cols.findIndex(v => v > 0), x1 = w - [...cols].reverse().findIndex(v => v > 0);
   const base = h / 1.5;
+  if (x1 - x0 < 0.9 * base) return [];   // narrower than one letter: a dot or an icon
   return SIZES.map(s => {
     const fontPx = Math.max(6, base * s), H = Math.round(1.5 * fontPx), pad = Math.round(0.75 * fontPx);
     const top = Math.round(mid + CAP_MIDDLE * fontPx - 1.10 * fontPx), left = x0 - pad, W = x1 - x0 + 2 * pad;

@@ -18,7 +18,7 @@ export function startHow(config, ready, recorded) {
       step("The AI gets the blurred picture", "It isn't told the typeface or a single character.", image(read.gray, read.w, read.h, v => v), "The blurred phone number"),
       step("It becomes a small gray strip", `Every line of text is shrunk to ${H} pixels tall, so letter size stops mattering.`, image(strip, W, H, v => 255 - 255 * Math.max(0, v), true), "The same picture, much smaller"),
       step("The network guesses, sliver by sliver", "It moves from left to right. Darker means surer. Pale stretches are the gaps between letters.", heat(P, T, charset, read.best), "Grid of guesses: each column is one sliver of the picture, each row one character"),
-      step("The format settles close calls", "A phone number has ten digits, so answers that break the rule are thrown out before we count what's left.", answer));
+      step("The format settles close calls", "A phone number has ten digits, so answers that break the rule are thrown out. What's left is the smallest group that together gets 90% of our AI's confidence.", answer));
   }).catch(() => list.replaceChildren(el("li", {}, el("p", { textContent: "Our AI didn't load. Refresh the page to try again." }))));
   return {};
 }

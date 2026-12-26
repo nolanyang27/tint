@@ -2,7 +2,7 @@
 import { ask, latest } from "./engine.js";
 import { KINDS, makeUp, everyone } from "./kinds.js";
 import { coverArea } from "./cover.js";
-import { gaussianBlur } from "../core/core.js";
+import { gaussianBlur } from "../core/reader.js";
 import { drawStamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 const MOST_PIXELS = 16e6;
@@ -51,6 +51,7 @@ export function startPicture(config, ready) {
     // Small counts have held up in our checks. Large ones have not yet, so we don't print them.
     const pinned = r.left <= config.trustCountsUpTo && r.left < r.total * 0.9;
     if (r.empty) { drawStamp(stamp, {}, "Nothing to read here"); verdict.textContent = "There's nothing in this box. Drag it over the blurred part."; }
+    else if (r.fit < config.leastFit) { drawStamp(stamp, { word: "No match", kind: k }); verdict.textContent = `This doesn't look like ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Pick what's under the blur, and cover it either way.`; }
     else if (pinned) { drawStamp(stamp, { left: r.left, total: everyone(k), kind: k }); verdict.textContent = "This can be read. Cover it before you send it."; }
     else { drawStamp(stamp, { word: "Not pinned down", kind: k }); verdict.textContent = "Our AI couldn't pin this down. That doesn't make blur safe, so cover it anyway."; }
   });

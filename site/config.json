@@ -9,7 +9,7 @@
     "text": "(415) 555-0137",
     "font": "Open Sans",
     "hide": "gauss",
-    "strength": 0.15
+    "strength": 0.2
   },
   "slider": {
     "gauss": {
@@ -87,5 +87,6 @@
     "widthEm": 24
   },
   "results": [],
-  "trustCountsUpTo": 1000
+  "trustCountsUpTo": 1000,
+  "leastFit": -0.45
 }

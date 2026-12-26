@@ -40,5 +40,4 @@ const MAKE = {
 };
 export const makeUp = not => { const k = pick(Object.keys(MAKE).filter(k => k !== not)); return MAKE[k](); };
 // Every secret of this kind at every length, so the number itself doesn't give a length away.
-export const everyone = kind => kind === "phone" ? 1e10 : kind === "card" ? 1e16
-  : formats ? formats[kind].totalByLength.slice(0, 37).reduce((a, b) => a + Number(b), 0) : Infinity;
+export const everyone = kind => kind === "phone" ? 1e10 : kind === "card" ? 1e16 : formats ? formats[kind].total : Infinity;

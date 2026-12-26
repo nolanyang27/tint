@@ -200,6 +200,15 @@ test("on a busy background it refuses to say covered", async () => {
   await page.setInputFiles("#file", { name: "n.png", mimeType: "image/png", buffer: Buffer.from(noisy) }); await idle(page);
   await page.focus("#pic-canvas"); await page.keyboard.press("ArrowRight"); await page.click("#fix");
   assert.match(await text(page, "#pic-verdict"), /Something still shows/);
+  assert.ok((await traces(page, [255, 255, 255])).tall < 160, "the rest of the photo is left alone");
+});
+
+test("a dot or a wrong kind of secret isn't called readable", async () => {
+  const page = await open("picture"); await until(page, "#pic-verdict", "This can be read");
+  await openBlurred(page, { text: ".", sigma: 0, box: { x: 100, y: 240, w: 60, h: 42 } }); await until(page, "#pic-verdict", "nothing in this box");
+  await page.selectOption("#pic-kind", "card");
+  await openBlurred(page, { text: "Mara Ellison", sigma: 0.15 }); await page.selectOption("#pic-kind", "phone"); await until(page, "#pic-verdict", "doesn't look like a phone number");
+  await page.selectOption("#pic-kind", "name"); await until(page, "#pic-verdict", "This can be read");
 });
 
 test("starting over or opening another picture never says covered", async () => {

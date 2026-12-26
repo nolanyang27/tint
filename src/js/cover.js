@@ -125,7 +125,7 @@ function measure({ data, width: W, height: H }, mark, { shape, widthEm, heightEm
     if (ink) { mean /= ink; rows.forEach((s, i) => { spread += s * (a + i - mean) ** 2; }); spread = Math.sqrt(spread / ink); }
   }
   const need = Math.max(up + 0.6 * em, down + 1, wrapped ? 0 : TAIL * spread) + (strict ? 0 : 10);   // JPEG speckle stays inside 8-pixel blocks
-  let reach = least; while (reach < need) reach *= 2;
+  let reach = least; if (sure) while (reach < need) reach *= 2;   // on a photo there is no end to find, so keep the usual size
   const top = Math.max(0, Math.floor(middle - reach)), bottom = Math.min(H, Math.ceil(middle + reach));
 
   // A taller shape around the text, such as a long chat bubble, can still show its width.
