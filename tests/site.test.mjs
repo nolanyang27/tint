@@ -126,7 +126,7 @@ async function openBlurred(page, { text: words, sigma, px = 28, wide = 900, tall
     if (a.paper) { g.fillStyle = a.paper; g.fillRect(0, 0, a.wide, a.tall); }
     g.font = `${a.px}px "Open Sans"`; const wide = g.measureText(a.words).width;
     if (a.bubble) { g.fillStyle = "#d9e6ff"; g.beginPath(); g.roundRect(102, a.tall / 2 - 10 - a.bubble / 2, wide + 36, a.bubble, 18); g.fill(); }
-    if (a.label) { g.fillStyle = a.ink; for (const [word, y] of [["Name", 0], ["Name", 110]]) g.fillText(word, 120 - a.label - g.measureText("Name").width, a.tall / 2 + y); }
+    if (a.label) { g.fillStyle = a.ink; for (const [word, y] of [["Name", 0], ["Name", 110], ["Name", 190]]) g.fillText(word, 120 - a.label - g.measureText("Name").width, a.tall / 2 + y); }
     if (a.rows) { g.fillStyle = a.ink; for (const i of [-2, -1, 1, 2]) g.fillText("Some other words", 120, a.tall / 2 + i * a.rows); }
     g.beginPath(); g.rect(a.label ? 120 - a.label / 2 : 0, 0, a.wide, a.tall); g.clip();
     g.filter = `blur(${a.sigma * a.px}px)`; g.fillStyle = a.ink; g.font = `${a.px}px "Open Sans"`; g.fillText(a.words, 120, a.tall / 2);
@@ -231,8 +231,29 @@ test("a dot or a wrong kind of secret isn't called readable", async () => {
   const page = await open("picture"); await until(page, "#pic-verdict", "This can be read");
   await openBlurred(page, { text: ".", sigma: 0, box: { x: 100, y: 240, w: 60, h: 42 } }); await until(page, "#pic-verdict", "found nothing it can check");
   await page.selectOption("#pic-kind", "card");
-  await openBlurred(page, { text: "Mara Ellison", sigma: 0.15 }); await page.selectOption("#pic-kind", "phone"); await until(page, "#pic-verdict", "couldn't match this to a phone number");
-  await page.selectOption("#pic-kind", "name"); await until(page, "#pic-verdict", "This can be read");
+  await openBlurred(page, { text: "Mara Ellison", sigma: 0.15 }); await page.selectOption("#pic-kind", "phone"); await until(page, "#pic-verdict", "It looks like a name. This can be read");
+  assert.equal(await page.inputValue("#pic-kind"), "name");
+});
+
+test("a box around several lines covers every one of them, and the count is for the one that leaks most", async () => {
+  const page = await open("picture"), secrets = ["Mara Ellison", "(415) 555-0137", "4000 1234 5678 9012", "tobin.novak@example.com"];
+  for (const [step, sigma, sharp] of [[40, 0.15, -1], [56, 0.29, -1], [84, 0.15, -1], [84, 0.4, 1], [70, 0.29, 2]]) for (const shape of ["line", "box"]) {
+    const bytes = await page.evaluate(async ({ step, sigma, sharp, secrets }) => {
+      const c = new OffscreenCanvas(900, 620), g = c.getContext("2d"); await document.fonts.load('28px "Open Sans"');
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 620); g.fillStyle = "#1c2330"; g.font = '28px "Open Sans"';
+      g.fillText("Ticket 4821", 120, 60); g.fillText("Leave it at the front desk", 120, 580);
+      secrets.forEach((t, i) => { g.filter = i === sharp ? "none" : `blur(${sigma * 28}px)`; g.fillText(t, 120, 180 + i * step); });
+      return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer()));
+    }, { step, sigma, sharp, secrets });
+    await page.setInputFiles("#file", { name: "lines.png", mimeType: "image/png", buffer: Buffer.from(bytes) }); await idle(page); await page.check(`[name=shape][value=${shape}]`);
+    const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / 900;
+    await page.mouse.move(b.x + 108 * k, b.y + 150 * k); await page.mouse.down(); await page.mouse.move(b.x + 500 * k, b.y + (190 + 3 * step) * k, { steps: 5 }); await page.mouse.up();
+    if (shape === "line" && sharp < 0 && sigma < 0.3) { await until(page, "#pic-verdict", "Your box holds 4 lines"); await until(page, "#pic-verdict", "This can be read"); }
+    if (shape === "line" && sharp >= 0) await until(page, "#pic-verdict", "isn't blurred at all");
+    await page.click("#fix"); assert.match(await verdictOf(page), /^Covered/);
+    const left = await page.evaluate(step => { const c = document.querySelector("#pic-canvas"), g = c.getContext("2d"), odd = (a, b) => { const d = g.getImageData(0, a, c.width, b - a).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 250 && !(d[i] === 27 && d[i + 1] === 42 && d[i + 2] === 92)) n++; return n; }; return { marked: odd(75, 545), others: odd(30, 70) }; }, step);
+    assert.equal(left.marked, 0, `${step} px apart, blur ${sigma}, ${shape}`); assert.ok(left.others > 100);
+  }
 });
 
 test("starting over or opening another picture never says covered", async () => {
@@ -347,7 +368,7 @@ test("covering the same place twice can't turn a doubtful cover into a sure one"
   const page = await open("picture", { size: { width: 1366, height: 1000 } }), drag = await openTwo(page, { cloudy: true, gap: 45 });
   for (const more of [0, 3, 6]) {
     await drag(240 - more, 176 - more, 260 + 2 * more, 40 + 2 * more); await page.click("#fix");
-    assert.match(await verdictOf(page), /Not covered yet/, `box ${more} px larger`);
+    assert.match(await verdictOf(page), /Not sure/, `box ${more} px larger`);
   }
 });
 

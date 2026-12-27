@@ -68,14 +68,14 @@ export function startTry(config, ready) {
   }
   function say(r, kind) {
     const truth = s.text;
-    if (r.best === truth) return r.left <= config.trustCountsUpTo ? `Our AI read it exactly from the blur.${kind === "any" ? "" : ` It knew to expect ${/^[aeiou]/.test(KINDS[kind].one) ? "an" : "a"} ${KINDS[kind].one}.`}` : "Our AI's best guess is exactly right, though it isn't sure of it.";
+    if (r.best === truth) return r.left <= config.trustCountsUpTo ? `${r.left < 1.5 ? `Our AI read it exactly from the ${s.hide === "gauss" ? "blur" : "blocks"}.` : "Our AI's best guess is exactly right, though it isn't sure of it yet."}${kind === "any" ? "" : ` We told it to expect ${/^[aeiou]/.test(KINDS[kind].one) ? "an" : "a"} ${KINDS[kind].one}.`}` : "Our AI's best guess is exactly right, though it isn't sure of it.";
     // Digits are counted alone when the rest is only punctuation, and each one has to be in its place.
     const digits = !/\p{L}/u.test(truth), plain = s => s.replace(digits ? /\D/g : /\s/g, ""), a = plain(truth), b = plain(r.best), n = Math.max(a.length, b.length);
     const right = a.length === b.length ? [...a].filter((c, i) => c === b[i]).length : lcs(a, b);
     if (n && right === n && !digits) return "Our AI got every character right, but not the spacing.";
     if (n && right === n) return "Our AI got every digit right, but not the punctuation.";
     if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "characters"}. The more yellow a letter has, the surer it is.`;
-    return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : "Our AI can't read this one. A stronger attack might.";
+    return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : "Our AI can't read this one. A stronger AI might.";
   }
 
   // While the AI is still downloading, the slider and the cover already work.

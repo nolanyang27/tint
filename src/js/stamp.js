@@ -15,5 +15,5 @@ export const stamp = {
   plain: el => show(el, "exposed", "Still not safe", "Not blurred", "What's in this box looks sharp, so anyone can read it."),
   unknown: el => show(el, "exposed", "Still not safe", "No match", "Our AI couldn't check this one. That doesn't make it safe."),
   covered: (el, kind) => show(el, "covered", "Covered", count(everyone(kind)), `possible ${KINDS[kind].many}. The picture rules out none of them.`),
-  edges: el => show(el, "exposed", "Not covered yet", "Check the edges", "Something may still show beside the cover."),
+  edges: el => show(el, "exposed", "Not sure", "Check the edges", "Something may still show beside the cover."),
 };

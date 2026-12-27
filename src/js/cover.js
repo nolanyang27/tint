@@ -16,6 +16,61 @@ const CUT = 1.2;        // this much changing color along the cover's edge, in l
 // strict: every pixel counts, right for PNG. Otherwise allow for the speckle JPEG adds.
 export function coverArea(picture, box, options) {
   const x = Math.floor(box.x), y = Math.floor(box.y), mark = { x, y, w: Math.ceil(box.x + box.w) - x, h: Math.ceil(box.y + box.h) - y };
+  const { lines, from, to } = linesIn(picture, mark, options.lossy), H = picture.height;
+  // Several lines in one box: cover each of them and everything between. The first and last lines decide how the cover ends.
+  const parts = (lines.length > 1 ? lines : [mark]).map(line => coverLine(picture, line, lines.length > 1 ? { ...options, shape: "line" } : options)), seen = parts.filter(p => !p.blank);
+  if (!seen.length) return parts[0];
+  const first = seen[0], last = seen.at(-1), some = key => seen.some(p => p[key]);
+  // Whatever the lines turn out to be, everything in the drawn box is covered, except a neighbor that only pokes into it.
+  const ends = [Math.min(...seen.map(p => p.y)), Math.max(...seen.map(p => p.y + p.h))], top = Math.max(0, Math.min(ends[0], from)), bottom = Math.min(H, Math.max(ends[1], to));
+  return { ...first, y: top, h: bottom - top, sure: first.sure && last.sure, framed: some("framed"), cut: first.cut || last.cut, shaped: some("shaped"), more: some("more") || top < ends[0] || bottom > ends[1], lines: lines.length };
+}
+
+// The lines of text a box was drawn around. One that only pokes into the box, with less than two fifths of its height
+// inside, is a neighbor and is left out. Rows count by how much they change from left to right, which a rule or a plain background doesn't.
+export function linesIn({ data, width: W, height: H }, mark, lossy) {
+  const x0 = Math.max(0, mark.x), x1 = Math.min(W, mark.x + mark.w), y0 = Math.max(0, mark.y), y1 = Math.min(H, mark.y + mark.h), tall = y1 - y0;
+  const none = { lines: [], from: y0, to: y1 };
+  if (x1 - x0 < 8 || tall < 8) return none;
+  // Compared 5, 15 and 40 pixels apart, so a soft blur counts nearly as much as sharp text beside it.
+  const from = Math.max(0, y0 - tall), rows = [], apart = 5, least = lossy ? 6 : 2;
+  for (let y = from; y < Math.min(H, y1 + tall); y++) {
+    let s = 0;
+    for (let x = x0 + apart; x < x1; x++) {
+      const i = 4 * (y * W + x); let d = 0;
+      for (const n of [apart, 3 * apart, 8 * apart]) if (x - n >= x0) { const j = i - 4 * n; d = Math.max(d, Math.abs(data[i] - data[j]), Math.abs(data[i + 1] - data[j + 1]), Math.abs(data[i + 2] - data[j + 2])); }
+      if (d > least) s += d;
+    }
+    rows.push(s);
+  }
+  const inside = rows.slice(y0 - from, y1 - from), base = Math.min(...rows.slice(Math.max(0, y0 - from - (tall >> 1)), y1 - from + (tall >> 1))), most = Math.max(...inside) - base;
+  if (most <= 0) return none;
+  const level = base + Math.max(lossy ? 40 : 10, (lossy ? 0.004 : 0) * most), bands = [];
+  rows.forEach((s, i) => { if (s <= level) return; const b = bands.at(-1); if (b && i === b.end) { b.end++; b.peak = Math.max(b.peak, s); } else bands.push({ start: i, end: i + 1, peak: s }); });
+  // The glow or speckle of two lines can touch. Part them at the lowest row between two peaks.
+  for (let i = 0; i < bands.length; i++) {
+    const { start, end } = bands[i], up = [], down = []; let best = null;
+    for (let y = start, m = 0; y < end; y++) up.push(m = Math.max(m, rows[y]));
+    for (let y = end - 1, m = 0; y >= start; y--) down[y - start] = m = Math.max(m, rows[y]);
+    for (let y = start + 5; y < end - 5; y++) { const side = Math.min(up[y - start], down[y - start]) - base, share = (rows[y] - base) / side; if (share < 0.4 && (!best || share < best.share)) best = { y, share }; }
+    if (best) bands.splice(i--, 1, { start, end: best.y, peak: up[best.y - start] }, { start: best.y, end, peak: down[best.y - start] });
+  }
+  // The dots of an "i" or a comma can stand apart from their line. Put pieces that are close together back into one.
+  for (let i = bands.length - 1; i > 0; i--) {
+    const a = bands[i - 1], b = bands[i], [small, big] = a.end - a.start < b.end - b.start ? [a, b] : [b, a], tall = big.end - big.start;
+    if (b.start - a.end < 0.25 * tall && small.end - small.start < 0.4 * tall && small.peak < big.peak) { a.end = b.end; a.peak = Math.max(a.peak, b.peak); bands.splice(i, 1); }
+  }
+  const placed = bands.map(b => ({ start: b.start + from, end: b.end + from, faint: b.peak - base <= Math.max(lossy ? 100 : 20, (lossy ? 0.01 : 0) * most) })).map(b => { const part = Math.min(b.end, y1) - Math.max(b.start, y0); return { ...b, inside: part >= 0.4 * Math.min(tall, b.end - b.start) }; });
+  const kept = placed.filter(b => b.inside && !b.faint && b.end - b.start >= 4), poke = placed.filter(b => !b.inside);
+  const room = lossy ? 8 : CLEAN_ROWS, own = placed.filter(b => b.inside);
+  const all = { from: Math.min(...own.map(b => b.start - room), Math.max(y0, ...poke.filter(b => b.start < y0 && b.end > y0).map(b => b.end))), to: Math.max(...own.map(b => b.end + room), Math.min(y1, ...poke.filter(b => b.start < y1 && b.end > y1).map(b => b.start))) };
+  if (kept.length < 2) return { ...all, lines: kept.map(() => mark) };
+  // One box size for all of them, from how far apart they are, so it doesn't follow the letters.
+  const middle = b => (b.start + b.end) / 2, pitch = Math.min(...kept.slice(1).map((b, i) => middle(b) - middle(kept[i]))), h = Math.round(Math.min(pitch, 1.4 * Math.max(...kept.map(b => b.end - b.start))));
+  return { ...all, lines: kept.map(b => ({ x: mark.x, y: Math.round(middle(b) - h / 2), w: mark.w, h })) };
+}
+
+function coverLine(picture, mark, options) {
   // In a JPEG every pixel near the text is a little off. Counting those would make the cover far too tall.
   // Only the exact look may call a box empty.
   const look = strict => measure(picture, mark, options, strict, strict && dithered(picture, mark)), first = look(!options.lossy);
@@ -303,7 +358,7 @@ function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightE
   const fit = () => { if (sure) { top = Math.max(0, middle - edge(-1)); bottom = Math.min(H, middle + edge(1) + 1); } };
 
   // A box of one size still moves with text that is centered or lined up on the right, and its place then shows the
-  // length. Look for other lines that start where this one does. Without them, only the whole line is safe.
+  // length. Look for at least two other lines that start where this one does. Without them, only the whole line is safe.
   function startsLikeOthers() {
     const strong = (x, y) => x >= 0 && x < W && apart(x, y, rowColor(y)) > NEIGHBOR;
     const a = Math.max(0, middle - Math.round(em / 2)), b = Math.min(H, middle + Math.round(em / 2));
@@ -313,9 +368,10 @@ function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightE
     let left = from + ink.findIndex(v => v >= half); const right = from + ink.findLastIndex(v => v >= half);
     // With a label on the left, the label is what has to line up.
     for (let x = from - 1, gap = 0; x >= 0 && gap < 2 * em; x--) { let any = false; for (let y = a; y < b && !any; y++) any = strong(x, y); if (any) { left = x; gap = 0; } else gap++; }
-    const near = 0.25 * em + 0.3 * spread, clear = 0.4 * em;
+    const near = 0.25 * em + 0.3 * spread, clear = 0.4 * em, tall = Math.round(0.35 * em);
     const at = (x, y, step) => {                  // does something start here, with clear page before it?
-      for (let u = near; u <= near + clear; u++) if (strong(Math.round(x - step * u), y)) return false;
+      const page = near + (step > 0 ? 1.5 * em : clear);    // a word inside a longer line doesn't count as a start
+      for (let u = near; u <= page; u++) for (const v of step > 0 ? [y, y - tall, y + tall] : [y]) if (v >= 0 && v < H && strong(Math.round(x - step * u), v)) return false;
       for (let u = -near; u <= near; u++) if (strong(Math.round(x + step * u), y)) return true;
       return false;
     };
@@ -324,10 +380,10 @@ function measure({ data, width: W, height: H }, drawn, { shape, widthEm, heightE
       const own = y >= top && y < bottom, p = y < H && !own && at(left, y, 1), q = y < H && !own && at(right, y, -1);
       if (p || q) { l += p; r += q; none = 0; continue; }
       if (++none < 3 && y < H) continue;
-      const some = 0.2 * em; if (l > some && r <= some) starts++; if (r > some && l <= some) ends++;
+      const some = 0.25 * em; if (l > some && r <= some) starts++; if (r > some && l <= some) ends++;
       l = r = 0;
     }
-    return starts > 2 * ends;
+    return starts > Math.max(1, 2 * ends);
   }
 
   let loose = false;

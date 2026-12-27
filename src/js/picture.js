@@ -1,11 +1,12 @@
 // Check a picture. The worker answers with numbers only, so hidden text never reaches this file.
 import { ask, latest } from "./engine.js";
 import { KINDS, makeUp } from "./kinds.js";
-import { coverArea } from "./cover.js";
+import { coverArea, linesIn } from "./cover.js";
 import { gaussianBlur } from "../core/reader.js";
 import { stamp } from "./stamp.js";
 const $ = id => document.getElementById(id);
 const MOST_PIXELS = 16e6;
+const MOST_LINES = 8;        // lines checked in one box
 // One plane of brightness. Colored text can match its background in gray, so use the channel where it stands out most.
 // The drawn box decides which channel that is, and the same one is read a little way around it.
 function planeOf(d, w, box) {
@@ -85,15 +86,33 @@ export function startPicture(config, ready) {
     const x0 = Math.max(0, m.x - out), y0 = Math.max(0, m.y - out), w = Math.min(work.width, m.x + m.w + out) - x0, h = Math.min(work.height, m.y + m.h + out) - y0;
     const box = { x: m.x - x0, y: m.y - y0, w: m.w, h: m.h };
     const plane = planeOf(wx.getImageData(x0, y0, w, h).data, w, box);
-    const r = await ask("risk", { gray: plane, w, h, box, kind: k });
-    if (m !== mark || covered) return;
+    // Several lines in one box are checked one at a time, and the page shows the one that leaks most.
+    const { lines } = linesIn(original, m, lossy), boxes = lines.length > 1 ? lines.slice(0, MOST_LINES).map(l => ({ x: l.x - x0, y: Math.max(0, l.y - y0), w: l.w, h: l.h })).map(l => ({ ...l, h: Math.min(l.h, h - l.y) })) : [box];
+    const check = async kind => {
+      let best = null;
+      for (const box of boxes) { const r = await ask("risk", { gray: plane, w, h, box, kind }); if (m !== mark || covered) return null; if (!r.empty && (!best || better(r, best))) best = r; }
+      return best ?? { empty: true };
+    };
+    const fits = r => !r.empty && r.fit >= config.leastFit, better = (r, best) => fits(r) !== fits(best) ? fits(r) : r.left < best.left;
+    let r = await check(k), found = k;
+    if (!r) return;
+    const sharp = !r.empty && boxes.some(b => isSharp(plane, w, b));
+    // Not what the visitor said, or the first guess on the list. Try the other kinds, and keep one only if it's clear.
+    if (!r.empty && !sharp && !fits(r)) {
+      stamp.wait(meter, "Trying other kinds of text");
+      for (const other of Object.keys(KINDS)) if (other !== k && other !== "any") {
+        const q = await check(other); if (!q || kind.value !== k) return;
+        if (fits(q) && q.left <= config.trustCountsUpTo && (found === k || q.left < r.left)) { r = q; found = other; }
+      }
+      if (found !== k) kind.value = found;
+    }
+    const many = boxes.length > 1 ? `Your box holds ${lines.length} lines. This is the one that leaks most. ` : "";
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
-    else if (isSharp(plane, w, box)) { stamp.plain(meter); verdict.textContent = "Is your box on the blurred part? Move it there, or cover this text as it is."; }
-    else if (r.fit < config.leastFit) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to ${/^[aeiou]/.test(KINDS[k].one) ? "an" : "a"} ${KINDS[k].one}. Is \"What's under the blur?\" set right? Cover it either way.`; }
-    else if (stamp.guesses(meter, k, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = "This can be read. Cover it before you send it. Already sent it? Treat it as leaked.";
-    else verdict.textContent = "That doesn't make blur safe, so cover it anyway.";
+    else if (sharp) { stamp.plain(meter); verdict.textContent = boxes.length > 1 ? "Some of the text in your box isn't blurred at all. Cover it all, or draw a smaller box." : "Is your box on the blurred part? Move it there, or cover this text as it is."; }
+    else if (!fits(r)) { stamp.unknown(meter); verdict.textContent = "We couldn't match this to any kind of text we know. Cover it anyway. Already sent it? If it's a password or a code, change it."; }
+    else if (stamp.guesses(meter, found, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = `${many}${found !== k ? `It looks like ${/^[aeiou]/.test(KINDS[found].one) ? "an" : "a"} ${KINDS[found].one}. ` : ""}This can be read. Cover it before you send it. Already sent it? Treat it as leaked.`;
+    else verdict.textContent = "That doesn't make blur safe, so cover it anyway. Already sent it? If it's a password or a code, change it.";
   });
-
   // No AI needed: the cover is checked on the pixels themselves, right away.
   function fix() {
     const k = kind.value, shape = document.querySelector("[name=shape]:checked").value;
@@ -118,8 +137,8 @@ export function startPicture(config, ready) {
       hint.textContent = why + (area.shaped && area.more ? "The shape around the text is covered too, because its width shows how long the text is. " : area.more ? "To be sure nothing shows, this cover takes in the lines next to it too. " : area.grew ? "We made the cover taller so nothing of the text shows. It can hide parts of the lines next to it. " : "") + (sharp ? "The text you covered wasn't blurred. If something blurred still shows, drag a box around that too." : "Another secret in this picture? Drag a box around it.");
     } else {
       stamp.edges(meter);
-      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Start over with a taller box." : "We can't tell if something still shows beside this cover. Look closely, or start over with a taller box.";
-      hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : area.cut ? "" : "On a photo or a busy background we can't tell text from picture.";
+      verdict.textContent = area.framed ? "The text is covered, but the shape around it still shows. Its width can give away the length." : area.cut ? "This cover ends partway through something next to it. Start over with a taller box." : "We covered your box, but on this background we can't tell if something still shows beside it. Look closely before you send it.";
+      hint.textContent = area.framed ? "Drag a box around the whole shape and cover it too." : area.cut ? "" : "That happens on photos and strong color fades. Start over with a bigger box to cover more.";
     }
     $("download").focus({ preventScroll: true });
   }
@@ -233,7 +252,7 @@ function ticket(config) {
     g.putImageData(d, box.x, box.y); mark = box;
   });
   g.fillStyle = "#f4f6f9"; g.beginPath(); g.roundRect(left, 474, W - 2 * left, 178, 14); g.fill();
-  (small ? ["Hi, I got a new phone and the app", "won't take my code. Could you call", "me on the number above?"]
+  (small ? ["Hi, I got a new phone, and now the", "app won't take my code. Could you", "please call me on that number?"]
     : ["Hi, I got a new phone and the app won't take my code.", "Could you call me on the number above? I tried three", "times and now it says my account is locked."]).forEach((t, i) => text(t, left + (small ? 22 : 30), 528 + 44 * i));
   return { canvas: c, mark };
 }
