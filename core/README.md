@@ -16,7 +16,7 @@ Reading hidden text is useful to anyone who finds a badly blurred screenshot, so
 |---|---|
 | `blurcore/made_up.py` | Makes phone numbers, cards, names, emails, addresses and codes. Card numbers always fail the Luhn check |
 | `blurcore/picture.py` | Draws the text, hides it with blur or blocks, prepares the strip for the network, and makes the cover |
-| `blurcore/model.py` | The network: convolutions and a CTC output. Version 1 is convolutions only. Version 2 adds four attention layers, so a clear 7 helps read a faint 7 |
+| `blurcore/model.py` | The network: convolutions and a CTC output. Version 1 is convolutions only. Version 2 adds four attention layers, so a clear 7 helps read a faint 7. Versions 3 and 4 are the same network, trained for longer. Version 4 also practiced on the filter the swappy screenshot tool uses |
 | `blurcore/train.py`, `optim.py` | Training, on pictures drawn as it goes |
 | `blurcore/formats.py`, `decode.py` | Format rules, exact decoding and the leak meter |
 | `blurcore/evaluate.py` | Accuracy on typefaces and names never used in training |
@@ -33,10 +33,14 @@ python tools/fetch_fonts.py          # downloads the open-license typefaces
 python -m blurcore.train --name v1 --fonts train15 --minutes 45
 python -m blurcore.train --name v2 --fonts train15,trainmore --vary --muon --lr 1.2e-2 --bs 192 --minutes 404 \
     --init runs/v1/last.pt --cfg '{"na":4,"undo":[2,3,4,5]}'
-python -m blurcore.evaluate --run v2
-python -m blurcore.meter_test --run v2
-python tools/export_web.py --run v2
+python -m blurcore.train --name v3 --fonts train15,trainmore --vary --muon --lr 8e-3 --bs 192 --minutes 478 \
+    --init runs/v2/last.pt --cfg '{"na":4,"undo":[2,3,4,5]}'
+python -m blurcore.train --name v4 --fonts train15,trainmore --vary --ramps .12 --muon --lr 3e-3 --bs 192 --minutes 100 \
+    --init runs/v3/last.pt --cfg '{"na":4,"undo":[2,3,4,5]}'
+python -m blurcore.evaluate --run v4
+python -m blurcore.meter_test --run v4
+python tools/export_web.py --run v4
 python -m pytest tests
 ```
 
-`web/version.json` says which version the shipped network is. The numbers and their raw test outputs are in [`results/`](results/README.md). Training ran on a 4-core CPU, no graphics card. The version 2 run was stopped in its first minutes and continued with `--resume`. Dev names, dev typefaces and the final test typefaces never appear in training.
+`web/version.json` says which version the shipped network is. The numbers and their raw test outputs are in [`results/`](results/README.md). Training ran on a 4-core CPU, no graphics card. The version 2 run was stopped in its first minutes and continued with `--resume`. Version 3 was stopped after 438 of its 478 minutes because it had levelled off. Dev names, dev typefaces and the final test typefaces never appear in training.
