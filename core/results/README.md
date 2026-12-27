@@ -38,6 +38,12 @@ When the meter names a group, the true secret was in it **93.0%** of the time [9
 
 This holds up to a strength of about 0.6. Past that the claim breaks: in a separate check of version 2 inside the app, the secret was in the group only 86% of the time at blur 1.5, 63% at blur 2.14 and 58% at blocks 2.14. The site shows no count there.
 
+Weak spots, all below the 90% it claims:
+
+- swappy's filter on a sharp screen: 85% to 87%, also when the count is 1,000 or less (`meter-edge.json`).
+- Codes: 88%.
+- Opened pictures at blur 0.35 to 0.40, where the site has to work out the text size itself: when the count was 1,000 or less, the secret was in the group in only 27 of 38 pictures. With the size known it was 91% and 94% at 0.35, and 91% and 89% at 0.40.
+
 ![Claimed against actual](meter.png)
 
 ## Against Tesseract, on the same pictures
