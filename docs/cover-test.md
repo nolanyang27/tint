@@ -26,3 +26,15 @@ The same five secrets, each blurred in a box, with sharp lines of text above and
 | 1.5 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
 | 1.8 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
 | 2.4 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
+
+## Does one box around several lines cover them all?
+
+Two to five blurred lines in one box, as PNG and JPEG, with both cover shapes. Each cell is how often the site said "Covered", out of 16, and how many of those left a marked line showing.
+
+| Line spacing | Blur 0.15 | Blur 0.29 | Blur 0.54 | Blur 0.75 |
+|---|---|---|---|---|
+| 1.3 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
+| 1.5 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
+| 1.8 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
+| 2.4 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
+| 3 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |

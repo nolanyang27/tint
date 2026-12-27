@@ -24,7 +24,7 @@ const run = async strength => {
       if (bubble) { g.fillStyle = "#d9e6ff"; g.beginPath(); g.roundRect(X - 18, Y - bubble[0], wide + 36, bubble[1], 18); g.fill(); }
       if (scene === "table with lines") { g.fillStyle = "#ccc"; for (const x of [160, X + 400, 900]) g.fillRect(x, 0, 1, H); for (let y = 5; y < H; y += 60) g.fillRect(0, y, W, 1); }
       // Another line that starts at the same place, as on most pages. Without one, a box would show the length.
-      const lined = !bubble && scene !== "saved as JPEG"; if (lined) { g.fillStyle = ink; g.fillText("Order 4821", X, 60); }
+      const lined = !bubble && scene !== "saved as JPEG"; if (lined) { g.fillStyle = ink; g.fillText("Order 4821", X, 60); g.fillText("Paid in full", X, 120); }
       const before = g.getImageData(0, 0, W, H).data.slice();
       if (strength) g.filter = `blur(${strength * px}px)`;
       g.fillStyle = ink; g.fillText(text, X, Y); g.filter = "none";
@@ -71,6 +71,23 @@ const lines = await page.evaluate(async ({ gaps, blurs }) => {
   }
   return out;
 }, { gaps, blurs });
+
+// One box around several blurred lines at once. How many of the marked lines still show after "Covered"?
+const spaces = [1.3, 1.5, 1.8, 2.4, 3];
+const groups = await page.evaluate(async ({ spaces, blurs }) => {
+  const { coverArea } = await import("/_src/js/cover.js"), cover = (await (await fetch("/config.json")).json()).cover;
+  const W = 1000, H = 760, X = 180, px = 28, canvas = new OffscreenCanvas(W, H), g = canvas.getContext("2d", { willReadFrequently: true }), out = [];
+  const words = ["Mara Ellison", "(415) 555-0137", "14 Juniper Street", "Al Yu", "tobin.novak@example.com"];
+  for (const blur of blurs) for (const space of spaces) for (const type of ["png", "jpeg"]) for (const shape of ["line", "box"]) for (const n of [2, 3, 4, 5]) {
+    const step = Math.round(space * px), at = i => 200 + i * step; g.filter = "none"; g.font = `${px}px Sample`; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#1c2330";
+    const wide = Math.max(...words.slice(0, n).map(t => g.measureText(t).width)), box = { x: X - 10, y: at(0) - 30, w: Math.ceil(wide + 20), h: at(n - 1) - at(0) + 42 };
+    g.save(); g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip(); g.filter = `blur(${blur * px}px)`; words.slice(0, n).forEach((t, i) => g.fillText(t, X, at(i))); g.restore();
+    if (type === "jpeg") g.drawImage(await createImageBitmap(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 })), 0, 0);
+    const a = coverArea(g.getImageData(0, 0, W, H), box, { ...cover, shape, lossy: type === "jpeg" }), says = a.sure && !a.framed && !a.cut && !a.blank;
+    out.push({ blur, space, n, says, left: words.slice(0, n).filter((_, i) => a.y > at(i) - 21 || a.y + a.h < at(i) + 1 || a.x > 0 || a.w < W).length });
+  }
+  return out;
+}, { spaces, blurs });
 await browser.close();
 const says = all.filter(r => r.says), bad = says.filter(r => r.traces), names = [...new Set(all.map(r => r.scene))];
 const cell = (scene, strength) => { const a = all.filter(r => r.scene === scene && r.strength === strength), s = a.filter(r => r.says); return `${s.length} / ${s.filter(r => r.traces).length}`; };
@@ -92,7 +109,16 @@ The same five secrets, each blurred in a box, with sharp lines of text above and
 | Line spacing | ${blurs.map(b => `Blur ${b}`).join(" | ")} |
 |---|${blurs.map(() => "---").join("|")}|
 ${gaps.map(gap => `| ${gap} | ${blurs.map(b => { const l = lines.filter(r => r.gap === gap && r.blur === b); return `${l.filter(r => r.kept).length} of ${l.length}`; }).join(" | ")} |`).join("\n")}
+
+## Does one box around several lines cover them all?
+
+Two to five blurred lines in one box, as PNG and JPEG, with both cover shapes. Each cell is how often the site said "Covered", out of 16, and how many of those left a marked line showing.
+
+| Line spacing | ${blurs.map(b => `Blur ${b}`).join(" | ")} |
+|---|${blurs.map(() => "---").join("|")}|
+${spaces.map(space => `| ${space} | ${blurs.map(b => { const l = groups.filter(r => r.space === space && r.blur === b && r.says); return `${l.length} / ${l.filter(r => r.left).length}`; }).join(" | ")} |`).join("\n")}
 `);
+console.log(groups.filter(r => r.says).length, "of", groups.length, "boxes with several lines covered,", groups.filter(r => r.says && r.left).length, "with a line left");
 console.log(lines.filter(r => r.kept).length, "of", lines.length, "lines next to the cover kept");
 console.log(all.length, "pictures,", says.length, "called covered,", bad.length, "with traces");
 for (const r of bad.slice(0, 5)) console.log(r);
