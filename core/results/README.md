@@ -25,7 +25,7 @@ Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) a
 
 ## Leak meter
 
-When the meter names a group, the true secret was in it **93.0%** of the time [91.9%-94.0%], against the 90% it claims (2,240 pictures, corrected on two typefaces and checked on two others, both ways).
+When the meter names a group, the true secret was in it **93.0%** of the time [91.9%-94.0%], against the 90% it claims (2,240 pictures, corrected on two typefaces and checked on two others, both ways). To get there, the shipped meter keeps enough candidates for 90% of the network's own certainty when the count is up to 1,000, 93.5% up to 100 million, and 97.5% above that (`web/calibration.json`).
 
 | Count shown | Secret in the group | Pictures |
 |---|---|---|
@@ -42,6 +42,7 @@ Weak spots, all below the 90% it claims:
 
 - swappy's filter on a sharp screen: 85% to 87%, also when the count is 1,000 or less (`meter-edge.json`).
 - Codes: 88%.
+- Secrets that are nearly all 1s confuse the network even at light blur or none. 4111 1111 1111 1111 was read right in 7 of 16 pictures at blur 0.10, and the count was usually in the millions or higher. (111) 111-1111 was right in 11 of 16. One other digit near the end mostly fixes it: 4000 1111 1111 1115 was right in 16 of 16. A high count there is wrong, and the blur is not safe.
 - Opened pictures at blur 0.35 to 0.40, where the site has to work out the text size itself: when the count was 1,000 or less, the secret was in the group in only 27 of 38 pictures. With the size known it was 91% and 94% at 0.35, and 91% and 89% at 0.40.
 
 ![Claimed against actual](meter.png)
