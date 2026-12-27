@@ -16,7 +16,7 @@ Reading hidden text is useful to anyone who finds a badly blurred screenshot, so
 |---|---|
 | `blurcore/made_up.py` | Makes phone numbers, cards, names, emails, addresses and codes. Card numbers always fail the Luhn check |
 | `blurcore/picture.py` | Draws the text, hides it with blur or blocks, prepares the strip for the network, and makes the cover |
-| `blurcore/model.py` | The network: convolutions and a CTC output. Version 1 is convolutions only. Version 2 adds four attention layers, so a clear 7 helps read a faint 7. Versions 3 and 4 are the same network, trained for longer. Version 4 also practiced on the filter the swappy screenshot tool uses |
+| `blurcore/model.py` | The network: convolutions and a CTC output. Version 1 is convolutions only. Version 2 adds four attention layers, so a clear 7 helps read a faint 7. Versions 3 and 4 are the same network, trained for longer. Version 4 also practiced on the filter the swappy screenshot tool uses, and version 5, the one on the site, is the average of 3 and 4 |
 | `blurcore/train.py`, `optim.py` | Training, on pictures drawn as it goes |
 | `blurcore/formats.py`, `decode.py` | Format rules, exact decoding and the leak meter |
 | `blurcore/evaluate.py` | Accuracy on typefaces and names never used in training |
@@ -37,9 +37,10 @@ python -m blurcore.train --name v3 --fonts train15,trainmore --vary --muon --lr 
     --init runs/v2/last.pt --cfg '{"na":4,"undo":[2,3,4,5]}'
 python -m blurcore.train --name v4 --fonts train15,trainmore --vary --ramps .12 --muon --lr 3e-3 --bs 192 --minutes 100 \
     --init runs/v3/last.pt --cfg '{"na":4,"undo":[2,3,4,5]}'
-python -m blurcore.evaluate --run v4
-python -m blurcore.meter_test --run v4
-python tools/export_web.py --run v4
+python tools/blend.py --a v3 --b v4 --out v5
+python -m blurcore.evaluate --run v5
+python -m blurcore.meter_test --run v5
+python tools/export_web.py --run v5
 python -m pytest tests
 ```
 
