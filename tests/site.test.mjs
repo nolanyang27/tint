@@ -356,6 +356,20 @@ test("a failed download is reported on Try it, not left loading", async () => {
   }
 });
 
+test("without the AI, taking the cover off also takes back the word covered", async () => {
+  const context = await browser.newContext({ reducedMotion: "reduce" }), page = await context.newPage(); page.setDefaultTimeout(8000);
+  await page.route("**/reader.onnx", r => r.abort()); await page.goto(SITE); await until(page, "#try-verdict", "didn't load");
+  await page.click("#cover-it"); await until(page, "#try-stamp", "Covered"); await page.click("#cover-it"); await until(page, "#try-stamp", "No count without our AI");
+  assert.match(await text(page, "#try-verdict"), /didn't load/); await context.close();
+});
+
+test("a light blur is never called unreadable because our AI trips over it", async () => {
+  const page = await open("try"); await until(page, "#try-verdict", "Our AI read it exactly");
+  await page.fill("#secret", "4111 1111 1111 1111"); await page.evaluate(() => { const s = document.querySelector("#strength"); s.value = 0.1; s.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForFunction(() => /10%/.test(document.querySelector("#strength-out").textContent)); await idle(page);
+  assert.match(await text(page, "#try-stamp"), /Still not safe|Exposed/); assert.match(await text(page, "#try-verdict"), /a person might read it|read it exactly|best guess|got \d+ of/);
+});
+
 test("the sample stays hidden until the visitor asks for it, and what they type is theirs to see", async () => {
   const page = await open("try"); await until(page, "#try-verdict", "Our AI read it exactly");
   const dots = () => page.evaluate(() => getComputedStyle(document.querySelector("#secret")).webkitTextSecurity);

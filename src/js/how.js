@@ -90,6 +90,7 @@ async function thousand(recorded, start) {
     $("dots-count").textContent = `${n.toLocaleString("en-US")} of ${data.n.toLocaleString("en-US")} read exactly`;
     $("dots-out").textContent = `${hide === "gauss" ? "Blur" : "Blocks"} ${pct}% of letter size`;
     $("dots-low").hidden = n > data.n / 10;
+    $("dots-search").textContent = hide === "gauss" ? "85% of 96 made-up numbers right at blur 54%" : "84% of 96 made-up numbers right at blocks of 57%";
     slider.setAttribute("aria-valuetext", `${pct} percent of letter size, ${n} of ${data.n} read exactly`);
   }
   slider.max = data.strengths.length - 1; const away = v => Math.abs(v - start); slider.value = data.strengths.indexOf(data.strengths.reduce((a, b) => away(b) < away(a) ? b : a));

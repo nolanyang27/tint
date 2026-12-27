@@ -75,7 +75,7 @@ export function startTry(config, ready) {
     if (n && right === n && !digits) return "Our AI got every character right, but not the spacing.";
     if (n && right === n) return "Our AI got every digit right, but not the punctuation.";
     if (n && right / n >= 0.6) return `Our AI got ${right} of ${n} ${digits ? "digits" : "characters"}. The more yellow a letter has, the surer it is.`;
-    return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : "Our AI can't read this one. A stronger AI might.";
+    return r.left <= config.trustCountsUpTo ? "Our AI's first guess is wrong, but its short list is still small." : s.strength <= 0.12 ? "Our AI trips over this one, but it's hidden so lightly that a person might read it." : "Our AI can't read this one. A stronger AI might.";
   }
 
   // While the AI is still downloading, the slider and the cover already work.
@@ -144,7 +144,9 @@ export function startTry(config, ready) {
   // On a phone the button sits below the picture, so bring the picture back into view.
   const inView = () => { const r = win.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) win.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" }); };
   function cover() { s.covered = true; win.classList.add("covered"); button.textContent = "Take the cover off"; button.classList.add("off"); canvas.setAttribute("aria-label", "A solid cover"); }
-  function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); }
+  function uncover() { if (!s.covered) return; s.covered = false; win.classList.remove("covered"); button.textContent = "Cover it properly"; button.classList.remove("off"); canvas.setAttribute("aria-label", "Your text, blurred"); if (!alive) unread(); }
+  // Without the AI there is no count, and nothing said about the cover may stay up once it is off.
+  function unread() { stamp.wait(meter, failed ? "No count without our AI" : "Our AI is still loading"); verdict.textContent = failed ? "Our AI didn't load. Check your connection and refresh the page." : "Not checked yet. Our AI is still loading."; }
   new ResizeObserver(() => { if (last && !s.covered) fit(last); }).observe(win);
 
   let quiet, failed = false;
@@ -163,7 +165,7 @@ export function startTry(config, ready) {
     if (!still && !s.covered) await sweep(config.slider[s.hide].min, end, 1700, v => { s.strength = v; slider.value = v; label(); return read(); }, () => s.touched);
     if (!s.picked) { s.strength = end; setSlider(); }   // an early click elsewhere ends the opening move, not the blur
     read();
-  }).catch(() => { failed = true; if (!s.covered) stamp.wait(meter, "No count without our AI"); verdict.textContent = "Our AI didn't load. Check your connection and refresh the page."; });
+  }).catch(() => { failed = true; if (!s.covered) unread(); else verdict.textContent = "Our AI didn't load, but the cover works without it."; });
   for (const type of ["pointerdown", "keydown", "input"]) form.addEventListener(type, () => { s.touched = true; }, { once: true });
   return {};
 }

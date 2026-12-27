@@ -68,7 +68,7 @@
       </div>
       <input id="strength" type="range" aria-label="Strength">
       <div class="ticks" id="ticks"></div>
-      <p class="hint">The marks show how strongly each screenshot app blurs at first. 2x means a sharp screen. Even where our AI fails, only a solid cover of one fixed size is safe.</p>
+      <p class="hint">The marks show how strongly a few screenshot apps hide text before you change anything. 2x means a newer, sharper screen. Where our AI fails, a stronger one might not, so cover the text.</p>
     </div>
     <div class="field face">
       <label for="font">Typeface</label>
@@ -82,7 +82,7 @@
 <section id="picture" class="envelope" data-view hidden>
   <div class="address">
     <h1 tabindex="-1" data-title="Tint: check a screenshot">Check a screenshot before you send it</h1>
-    <p>Drag a box around the blurred part, or swipe across it. You'll see the risk, never the hidden text.</p>
+    <p>Drag a box close around what you want to hide, blurred or not. You'll see the risk, never the hidden text.</p>
   </div>
   <div class="open-row">
     <label class="solid file"><input type="file" id="file" accept="image/*"> Open a screenshot</label>
@@ -112,8 +112,8 @@
       <fieldset class="field" id="cover-shape">
         <legend>Cover</legend>
         <label class="pick"><input type="radio" name="shape" value="line" checked> The whole line</label>
-        <label class="pick"><input type="radio" name="shape" value="box"> A box of one fixed size. It keeps the label on its left</label>
-        <p class="hint">Where a box would show how long the text is, we cover the whole line.</p>
+        <label class="pick"><input type="radio" name="shape" value="box"> A box of one fixed size. It keeps words on its left, such as "Phone"</label>
+        <p class="hint">If a box won't fit or would show how long the text is, we cover the whole line.</p>
       </fieldset>
     </div>
   </div>
@@ -137,7 +137,7 @@
       <input id="dots-strength" type="range" min="0" step="1" aria-label="Strength">
       <output id="dots-out" for="dots-strength"></output>
     </div>
-    <p id="dots-low" hidden>A dark dot doesn't mean safe. Our AI isn't told the typeface. A search that was told the exact typeface, size, position, blur and the pattern of the number still got 85% of 96 made-up numbers right at blur 54%.</p>
+    <p id="dots-low" hidden>A dark dot doesn't mean safe. Our AI isn't told the typeface. A search that was told the exact typeface, size, position, blur or blocks, and the pattern of the number still got <span id="dots-search">85% of 96 made-up numbers right at blur 54%</span>.</p>
     <p id="dots-note"></p>
   </div>
   <div id="results"></div>
