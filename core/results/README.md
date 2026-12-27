@@ -1,5 +1,32 @@
 # Results
 
+## The final test
+
+Run once, Saturday at 7:00 pm Pacific, after everything was frozen, on the exact file the website uses. Eight typefaces nobody trained or tuned on: Arimo, Inter, Roboto and Source Serif 4, which the site shows, and Figtree, Asap, Hind and Bitter, which were never used anywhere before. The rules were committed that morning in `blurcore/final_test.py`. 1,400 pictures per row, whole secret exactly right, and names never used in training or tuning.
+
+| Hiding | Final version | Version 1 | Sans-serif only | Serif only | Phones only |
+|---|---|---|---|---|---|
+| Blur 0.15 | **97.6% [97%-98%]** | 83.6% [82%-85%] | 97.6% [97%-98%] | 97.4% [95%-99%] | 99.0% [96%-100%] |
+| Blur 0.2 | **94.4% [93%-95%]** | 66.2% [64%-69%] | 95.8% [94%-97%] | 90.0% [86%-93%] | 98.0% [95%-99%] |
+| Blur 0.29* | **69.3% [67%-72%]** | 21.4% [19%-24%] | 73.4% [71%-76%] | 56.9% [52%-62%] | 87.5% [82%-91%] |
+| Blur 0.54* | **0.1% [0%-1%]** | 0.0% [0%-0%] | 0.2% [0%-1%] | 0.0% [0%-1%] | 0.0% [0%-2%] |
+| Blocks 0.15 | **96.9% [96%-98%]** | 80.6% [78%-83%] | 97.2% [96%-98%] | 95.7% [93%-97%] | 100.0% [98%-100%] |
+| Blocks 0.2 | **83.1% [81%-85%]** | 45.0% [42%-48%] | 86.6% [84%-89%] | 72.9% [68%-77%] | 94.0% [90%-97%] |
+| Blocks 0.39* | **2.1% [1%-3%]** | 0.3% [0%-1%] | 2.6% [2%-4%] | 0.6% [0%-2%] | 6.0% [3%-10%] |
+| Blocks 0.57* | **0.0% [0%-0%]** | 0.0% [0%-0%] | 0.0% [0%-0%] | 0.0% [0%-1%] | 0.0% [0%-2%] |
+
+A star marks the median default of real tools.
+
+- **Our goal was 70% at blur 0.29, and we just missed it.** The narrower claim we wrote down in advance, sans-serif typefaces, passes.
+- **At the other three typical strengths the network fails.** That does not make them safe: a search that is told the typeface still reads 84% or more of phone numbers there.
+- By typeface at blur 0.29: Roboto 81%, Figtree 78%, Inter 73%, Asap 72%, Arimo 71%, Bitter 70%, Hind 65%, Source Serif 4 43%. The four never shown anywhere: 71.4% [68%-75%].
+- The leak meter claims 90%. The secret was in its group 96.4% [96%-97%] of the time, over 11,200 pictures at these eight settings.
+- Earlier contact with the four shown typefaces is listed at the top of `blurcore/final_test.py`. No weights or calibration came from it.
+
+Everything below was measured on the tuning typefaces, before the final test.
+
+## Tuning typefaces
+
 Typefaces never used in training (Open Sans, Work Sans, Albert Sans, PT Serif) and names never used in training. A result counts only if the whole secret is exactly right. Phones, cards, codes, names, emails, addresses and random strings in equal parts. Brackets are 95% ranges. Capitals, spaces and punctuation count. Strength is a share of the font size. A star marks the median default of real tools: 28 px text for blur 0.29 and blocks 0.39 (sharp screens), 14 px for blur 0.54 and blocks 0.57 (normal screens). Every other row uses random sizes from 12 to 56 px.
 
 | Hiding | Strength | Version 1 | Version 5 | Pictures each | Phones only, version 5 |
