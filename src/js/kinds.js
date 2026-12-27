@@ -7,7 +7,7 @@ export const KINDS = {
   email:   { label: "Email address", one: "email address", many: "email addresses" },
   name:    { label: "Name",          one: "name",          many: "names" },
   address: { label: "Street address (US)", one: "address",       many: "addresses" },
-  any:     { label: "Anything else", one: "text",          many: "texts" },
+  any:     { label: "Password or anything else", one: "text",          many: "texts" },
 };
 const ORDER = ["phone", "card", "code", "email", "address", "name"];
 let formats;

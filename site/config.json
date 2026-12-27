@@ -99,7 +99,7 @@
     "widthEm": 24
   },
   "results": {
-    "apps": "We also blurred made-up tickets in three real apps at their default settings, 12 per app on each kind of screen. On a sharp screen, our AI's first guess was right for all 12 from ksnip, all 12 from an older KDE Spectacle and 3 from swappy. It got only 1 of the swappy ones before we trained it on that kind of blur. On a normal screen it got 1 of 36.",
+    "apps": "We also blurred made-up tickets in three real apps at their default settings, 12 per app on each kind of screen. On a sharp screen, our AI's first guess was right for all 12 from ksnip, all 12 from an older KDE Spectacle, which blurs lightly, and 3 from swappy. It got only 1 of the swappy ones before we trained it on that kind of blur. On a normal screen it got 1 of 36. The tickets used the typefaces of the recorded run above, not the eight in the table.",
     "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in eight typefaces our AI never trained on. We ran this test once, after the AI was finished. Our goal was 70% at blur 29%, and we just missed it. There it read 73% in sans-serif typefaces and 57% in serif ones. Saving as a JPEG makes it harder too. Where our AI reads almost nothing, the picture still holds clues, so it isn't safe.",
     "rows": [
       {

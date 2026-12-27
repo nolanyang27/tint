@@ -107,7 +107,7 @@ export function startPicture(config, ready) {
     const many = boxes.length > 1 ? `Your box holds ${lines.length} lines. This is the worst one we found. ` : "";
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway." + rest; }
     else if (sharp) { stamp.plain(meter); verdict.textContent = boxes.length > 1 ? "Some of the text in your box isn't blurred at all. Cover it all, or draw a smaller box." : "Is your box on the blurred part? Move it there, or cover this text as it is."; }
-    else if (!fits(r)) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to any kind of text we know. ${k === "any" ? "Cover it anyway." : "Cover it anyway, or pick \"Anything else\" below to check it."} Already sent it? If it's a password or a code, change it.` + rest; }
+    else if (!fits(r)) { stamp.unknown(meter); verdict.textContent = `We couldn't match this to any kind of text we know. ${k === "any" ? "Cover it anyway." : "Cover it anyway, or pick \"Password or anything else\" below to check it."} Already sent it? If it's a password or a code, change it.` + rest; }
     else if (stamp.guesses(meter, found, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = `${many}${found !== k ? `It looks like ${/^[aeiou]/.test(KINDS[found].one) ? "an" : "a"} ${KINDS[found].one}. ` : ""}This can be read. Cover it before you send it. Already sent it? Treat it as leaked.${rest}`;
     else verdict.textContent = "That doesn't make blur safe, so cover it anyway. Already sent it? If it's a password or a code, change it." + rest;
   });
