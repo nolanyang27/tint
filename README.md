@@ -4,11 +4,11 @@
 
 ![A blurred phone number with the AI's exact reading underneath](docs/try-it.png)
 
-**[Try it](https://tint-flame.vercel.app)**
+**[Try it](https://try-tint.vercel.app)**
 
 ## Judges, start here
 
-1. Open [the site](https://tint-flame.vercel.app). A made-up phone number is already blurred, and the AI has already read it. Press **Show** to check its answer.
+1. Open [the site](https://try-tint.vercel.app). A made-up phone number is already blurred, and the AI has already read it. Press **Show** to check its answer.
 2. Drag the slider to the right. The reading falls apart, and the number of guesses the AI needs climbs.
 3. Press **Cover it properly**. There's nothing left to read, and on this screen the cover is the same size whatever you typed.
 
