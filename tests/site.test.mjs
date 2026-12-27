@@ -72,6 +72,16 @@ test("nothing is requested after the AI has loaded", async () => {
   assert.ok(page.sent.every(r => r.method() === "GET" && (r.url().startsWith(SITE) || r.url().startsWith("blob:"))));
 });
 
+// The small browser the other checks use never loads a tab icon, so this one opens the full browser.
+test("the page's own count of requests stays at 0 in the full browser", async () => {
+  const full = await chromium.launch({ channel: "chromium" });
+  try {
+    const page = await full.newPage(); await page.goto(SITE); await until(page, "#requests", "0 network requests");
+    for (const id of ["picture", "how", "try"]) { await page.click(`nav a[href="#${id}"]`); await page.waitForTimeout(1200); }
+    await page.waitForTimeout(1600); assert.match(await text(page, "#requests"), /: 0 network requests/);
+  } finally { await full.close(); }
+});
+
 test("the saved picture is one flat cover across the line, with no metadata", async () => {
   const page = await open("picture"); await idle(page); await page.click("#fix"); await idle(page);
   const [d] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
