@@ -12,7 +12,7 @@
 2. Drag the slider to the right. The reading falls apart, and the number of guesses the AI needs climbs.
 3. Press **Cover it properly**. There's nothing left to read, and on this screen the cover is the same size whatever you typed.
 
-**Screenshot apps blur text at a default strength. At the median of the nine defaults we could read, on a sharp (2x) screen, the AI read 69.3% of 1,400 made-up secrets exactly in our one-time final test.** Our goal was 70%, so we just missed it. The test used eight typefaces the AI never trained on. The AI was told the kind of secret, such as a phone number, but not the typeface. On sans-serif typefaces alone it read 73.4%, a narrower claim we wrote down before the test. At the median defaults on a normal screen it read 2 of 2,800, and a miss doesn't mean a picture is safe. The rules and the code are in [`core/blurcore/final_test.py`](core/blurcore/final_test.py), and the full table is under [Results](#results).
+**Screenshot apps blur text at a default strength. At the median of the nine defaults we could read, on a sharp (2x) screen, the AI read 69.3% of 1,400 made-up secrets exactly in our one-time final test.** Our goal was 70%, so we just missed it. The test used eight typefaces the AI never trained on. The AI was told the kind of secret, such as a phone number, but not the typeface. On sans-serif typefaces alone it read 73.4%, a narrower claim we chose after the tuning test and wrote down before this one. At the median defaults on a normal screen it read 2 of 2,800, and a miss doesn't mean a picture is safe. The rules and the code are in [`core/blurcore/final_test.py`](core/blurcore/final_test.py), and the full table is under [Results](#results).
 
 ## What it does
 
@@ -67,7 +67,7 @@ At blur 0.29:
 |---|---|---|---|
 | Four typefaces no version had ever touched: Figtree, Asap, Bitter, Hind | 71.4% | 68 to 75% | 700 |
 | Four that an early version once read for a demo picture: Arimo, Inter, Roboto, Source Serif 4 | 67.1% | 64 to 71% | 700 |
-| The six sans-serifs, the narrower claim written down before the test | 73.4% | 71 to 76% | 1,050 |
+| The six sans-serifs, the narrower claim chosen after the tuning test and written down before this one | 73.4% | 71 to 76% | 1,050 |
 | The two serifs | 56.9% | 52 to 62% | 350 |
 | Phone numbers only | 87.5% | 82 to 91% | 200 |
 
