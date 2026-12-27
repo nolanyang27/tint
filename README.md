@@ -12,7 +12,7 @@
 2. Drag the slider to the right. The reading falls apart, and the number of guesses the AI needs climbs.
 3. Press **Cover it properly**. There's nothing left to read, and on this screen the cover is the same size whatever you typed.
 
-**Screenshot apps blur text at a default strength. At the median of those defaults, on a sharp (2x) screen, the AI read 71% of 1,400 made-up secrets exactly.** It was told the kind of secret, such as a phone number, but not the typeface, and it never trained on these four. That's 81% on the three sans-serifs and 43% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read 1 of 2,800, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
+**Screenshot apps blur text at a default strength. At the median of the nine defaults we could read, on a sharp (2x) screen, the AI read 69.3% of 1,400 made-up secrets exactly in our one-time final test.** Our goal was 70%, so we just missed it. The test used eight typefaces the AI never trained on. The AI was told the kind of secret, such as a phone number, but not the typeface. On sans-serif typefaces alone it read 73.4%, a narrower claim we wrote down before the test. At the median defaults on a normal screen it read 2 of 2,800, and a miss doesn't mean a picture is safe. The rules and the code are in [`core/blurcore/final_test.py`](core/blurcore/final_test.py), and the full table is under [Results](#results).
 
 ## What it does
 
@@ -46,6 +46,37 @@ flowchart LR
 
 Every test uses made-up secrets, typefaces the network never trained on, and names held back from training. The network is told what kind of secret to expect, such as a phone number, but not the typeface. A reading counts only if the whole secret is exactly right. Strength is a share of the font size, so 0.29 on 28-pixel text is a blur with a sigma of about 8 pixels.
 
+### Final test
+
+Run once, on December 26 at 7 pm Pacific, after everything was frozen, on the exact network file the site uses. Eight typefaces: Arimo, Inter, Roboto, Source Serif 4, Figtree, Asap, Bitter and Hind.
+
+| Test | Strength | Tint | 95% range | Version 1, same pictures |
+|---|---|---|---|---|
+| Blur | 0.15 | 97.6% | 97 to 98% | 83.6% |
+| Blur | 0.20 | 94.4% | 93 to 95% | 66.2% |
+| **Blur, median tool default on a sharp (2x) screen** | **0.29** | **69.3%** | 67 to 72% | 21.4% |
+| Blur, median tool default on a normal screen | 0.54 | 0.1% | 0 to 0.5% | 0% |
+| Pixelation | 0.15 | 96.9% | 96 to 98% | 80.6% |
+| Pixelation | 0.20 | 83.1% | 81 to 85% | 45.0% |
+| Pixelation, median tool default on a sharp (2x) screen | 0.39 | 2.1% | 1 to 3% | 0.3% |
+| Pixelation, median tool default on a normal screen | 0.57 | 0% | 0 to 0.3% | 0% |
+
+At blur 0.29:
+
+| Part of the final test | Tint | 95% range | Pictures |
+|---|---|---|---|
+| Four typefaces no version had ever touched: Figtree, Asap, Bitter, Hind | 71.4% | 68 to 75% | 700 |
+| Four that an early version once read for a demo picture: Arimo, Inter, Roboto, Source Serif 4 | 67.1% | 64 to 71% | 700 |
+| The six sans-serifs, the narrower claim written down before the test | 73.4% | 71 to 76% | 1,050 |
+| The two serifs | 56.9% | 52 to 62% | 350 |
+| Phone numbers only | 87.5% | 82 to 91% | 200 |
+
+The leak meter aims to have the true secret in its group 90% of the time. In the final test it was there for 96.4% of 11,200 pictures. Raw numbers are in [`core/results/final-test.json`](core/results/final-test.json).
+
+### Tuning test
+
+The reading tests from here down used four other typefaces the network never trained on: Open Sans, Work Sans, Albert Sans and PT Serif. We did use them to make choices, so the final test is the fairer number.
+
 | Test | Strength | Tint | 95% range | Version 1, same pictures |
 |---|---|---|---|---|
 | Blur, about the default in Greenshot and GIMP on a normal screen | 0.10 | 99% | 98 to 99% | 95% |
@@ -56,15 +87,15 @@ Every test uses made-up secrets, typefaces the network never trained on, and nam
 | Pixelation, median tool default on a sharp (2x) screen | 0.39 | 3.7% | 3 to 5% | 0.4% |
 | Pixelation, median tool default on a normal screen | 0.57 | 0% | 0 to 0.3% | 0% |
 
-Each row is 1,400 secrets: phone numbers, cards, codes, names, emails, addresses and random strings in equal parts. Version 1 had 15 training typefaces and no attention layers. The network now has 60 and four, and about 16.4 hours of training in all, on a 4-core CPU. It is the average of two networks' weights: one trained longer, and one that also practiced on a copy of swappy's filter, added after the real app beat us.
+In both tests, each row is 1,400 secrets: phone numbers, cards, codes, names, emails, addresses and random strings in equal parts. Version 1 had 15 training typefaces and no attention layers. The network now has 60 and four, and about 16.4 hours of training in all, on a 4-core CPU. It is the average of two networks' weights: one trained longer, and one that also practiced on a copy of swappy's filter, added after the real app beat us.
 
-The table mixes seven kinds of secret. The four median rows use 28-pixel text for a sharp screen and 14-pixel text for a normal one. The 0.10 and 0.20 rows use random sizes from 12 to 56 pixels. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so they are a different test: 761 of 1,000 at blur 0.29, and none at 0.54.
+The tables mix seven kinds of secret. The four median rows use 28-pixel text for a sharp screen and 14-pixel text for a normal one. The other rows use random sizes from 12 to 56 pixels. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so they are a different test: 761 of 1,000 at blur 0.29, and none at 0.54.
 
-The 81% and 43% split is provisional until the final test. Saving as JPEG at quality 90 brings the 71% down to 57% (560 pictures).
+In the tuning test, saving as JPEG at quality 90 brings the 71% down to 57% (560 pictures).
 
 | Check | Result |
 |---|---|
-| Leak meter, when it claims 90% | The true secret was in the group for 93.0% of 2,240 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: our copy of swappy's filter on a sharp screen 87.5%, promo codes 88%. In a separate check of opened pictures at blur 0.35 and 0.40, counts of 1,000 or less held the secret in only 27 of 38. Secrets that are nearly all 1s, such as 4111 1111 1111 1111, trip the network up even at light blur |
+| Leak meter in the tuning test, when it claims 90% | The true secret was in the group for 93.0% of 2,240 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: our copy of swappy's filter on a sharp screen 87.5%, promo codes 88%. In a separate check of opened pictures at blur 0.35 and 0.40, counts of 1,000 or less held the secret in only 27 of 38. Secrets that are nearly all 1s, such as 4111 1111 1111 1111, trip the network up even at light blur |
 | Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. One box around two to five blurred lines covered every line in 320 of 320. In harder random tests, one line per box left no marked text outside in 4,628 covers, and one box around several lines left some in 2 of 2,101. [Table](docs/cover-test.md) |
 | Pictures saved by three real Linux apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 12 of 12, an older KDE Spectacle 12 of 12, swappy 3 of 12. We trained on swappy's kind of blur after an earlier version got 1 of these 12. On a normal screen, 1 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box. With a cover whose size says nothing it's 1.2%, the same as guessing blind. We calculated that one (10 out of 868), we didn't measure it |
@@ -72,14 +103,14 @@ The 81% and 43% split is provisional until the final test. Saving as JPEG at qua
 | By eye: one person, the same 24 pictures of phone numbers, names and codes, 3 at each of 8 strengths. Both were told the kind of secret. Capitals, spaces and punctuation didn't count | 4 of 24 for the person, 20 for Tint. On the 12 blurred ones alone, 3 and 11. Too few for a claim about people in general |
 | Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 9.1%. 6x6: 78.9%, 49.9%. 8x8: 97.7%, 87.9%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
 | A search told the exact font, size, position, blur or block size, and phone number format. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 at blur 0.29 and 0 of 12 at pixelation 0.39. We didn't try that at the two normal-screen strengths |
-| Speed | 28 to 71 ms for a typical reading in Chromium, on one thread of a server CPU |
+| Speed | 28 to 90 ms per reading in Chromium, on one thread of a server CPU |
 | Network size | 4.24 million weights, 4.4 MB |
 
-The results table uses clean black text on white. The leak meter was checked on harder pictures, with varied colors, resizing and JPEG.
+Both results tables use clean black text on white, and so does the final test's leak meter result. The tuning test checked the meter on harder pictures, with varied colors, resizing and JPEG, so its 93.0% is the tougher number.
 
 The tool defaults come from source code. The blur medians cover the nine apps whose code we could read, two of them Signal's phone apps, and the pixelation medians cover seven. For blur on desktop tools alone, the medians are 0.27 and 0.52. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Accuracy, leak meter, Tesseract and search results, with the raw test outputs, are in [`core/results/`](core/results/README.md).
 
-**How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training. An early version did read 1,000 phone numbers in them for a demo picture, and nothing was tuned on that. So the final test adds four more that no version had touched: Figtree, Asap, Bitter and Hind. We report the two groups separately. The final test is scored once, after the 7 pm freeze on December 26, so the tables above use the four tuning typefaces.
+**How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training. An early version did read 1,000 phone numbers in them for a demo picture, and nothing was tuned on that. So the final test added four more that no version had touched: Figtree, Asap, Bitter and Hind, and we report the two groups separately. One check of the app's wording also used Liberation Sans, a near twin of Arimo. No weights or calibration came from it. We committed the rules that morning, ran the test once after the 7 pm freeze, and changed nothing in the network afterwards.
 
 ## Why there is no unblur tool here
 
