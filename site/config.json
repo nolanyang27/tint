@@ -165,5 +165,6 @@
     ]
   },
   "trustCountsUpTo": 1000,
-  "leastFit": -0.1
+  "leastFit": -0.1,
+  "leastFitOther": -0.01
 }

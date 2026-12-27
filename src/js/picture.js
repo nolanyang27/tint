@@ -89,30 +89,27 @@ export function startPicture(config, ready) {
     const plane = planeOf(wx.getImageData(x0, y0, w, h).data, w, box);
     // Several lines in one box are checked one at a time, and the page shows the one that leaks most.
     const { lines } = linesIn(original, m, lossy), boxes = lines.length > 1 ? lines.slice(0, MOST_LINES).map(l => ({ x: l.x - x0, y: Math.max(0, l.y - y0), w: l.w, h: l.h })).map(l => ({ ...l, h: Math.min(l.h, h - l.y) })) : [box];
-    const check = async kind => {
-      let best = null;
-      for (const box of boxes) { const r = await ask("risk", { gray: plane, w, h, box, kind }); if (m !== mark || covered) return null; if (!r.empty && (!best || better(r, best))) best = r; }
-      return best ?? { empty: true };
-    };
-    const fits = r => !r.empty && r.fit >= config.leastFit, better = (r, best) => fits(r) !== fits(best) ? fits(r) : r.left < best.left;
-    let r = await check(k), found = k;
-    if (!r) return;
-    const sharp = !r.empty && boxes.some(b => isSharp(plane, w, b));
-    // Not what the visitor said, or the first guess on the list. Try the other kinds, and keep one only if it's clear.
-    if (!r.empty && !sharp && !fits(r)) {
+    const fits = r => !r.empty && r.fit >= config.leastFit, sharp = boxes.some(b => isSharp(plane, w, b)), stale = () => m !== mark || covered || kind.value !== k;
+    const checks = [], one = r => fits(r) && r.left < 1.5;
+    for (const box of boxes) { checks.push({ box, as: k, r: await ask("risk", { gray: plane, w, h, box, kind: k }) }); if (stale()) return; }
+    // Not what the visitor said, or the first guess on the list. Try the other kinds, and take one only if it's a clear match.
+    // Once a line needs a single guess, no other line can be worse.
+    for (const c of checks) if (!c.r.empty && !fits(c.r) && !sharp && !checks.some(d => one(d.r))) {
       stamp.wait(meter, "Trying other kinds of text");
       for (const other of Object.keys(KINDS)) if (other !== k && other !== "any") {
-        const q = await check(other); if (!q || kind.value !== k) return;
-        if (fits(q) && q.left <= config.trustCountsUpTo && (found === k || q.left < r.left)) { r = q; found = other; }
+        const r = await ask("risk", { gray: plane, w, h, box: c.box, kind: other }); if (stale()) return;
+        if (!r.empty && r.fit >= config.leastFitOther && r.left <= config.trustCountsUpTo && (c.as === k || r.left < c.r.left)) { c.r = r; c.as = other; }
       }
-      if (found !== k) kind.value = found;
     }
-    const many = boxes.length > 1 ? `Your box holds ${lines.length} lines. This is the one that leaks most. ` : "";
+    const { r, as: found } = checks.reduce((a, b) => b.r.empty ? a : a.r.empty || (fits(a.r) !== fits(b.r) ? fits(b.r) : b.r.left < a.r.left) ? b : a);
+    if (found !== k) kind.value = found;
+    const rest = lines.length > boxes.length ? ` We checked only the first ${boxes.length} of the ${lines.length} lines in your box.` : "";
+    const many = boxes.length > 1 ? `Your box holds ${lines.length} lines. This is the worst one we found. ` : "";
     if (r.empty) { stamp.unknown(meter); verdict.textContent = "Our AI found nothing it can check here. If something is hidden in this box, cover it anyway."; }
     else if (sharp) { stamp.plain(meter); verdict.textContent = boxes.length > 1 ? "Some of the text in your box isn't blurred at all. Cover it all, or draw a smaller box." : "Is your box on the blurred part? Move it there, or cover this text as it is."; }
-    else if (!fits(r)) { stamp.unknown(meter); verdict.textContent = "We couldn't match this to any kind of text we know. Cover it anyway. Already sent it? If it's a password or a code, change it."; }
-    else if (stamp.guesses(meter, found, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = `${many}${found !== k ? `It looks like ${/^[aeiou]/.test(KINDS[found].one) ? "an" : "a"} ${KINDS[found].one}. ` : ""}This can be read. Cover it before you send it. Already sent it? Treat it as leaked.`;
-    else verdict.textContent = "That doesn't make blur safe, so cover it anyway. Already sent it? If it's a password or a code, change it.";
+    else if (!fits(r)) { stamp.unknown(meter); verdict.textContent = "We couldn't match this to any kind of text we know. Cover it anyway. Already sent it? If it's a password or a code, change it." + rest; }
+    else if (stamp.guesses(meter, found, r.left, config.trustCountsUpTo), r.left <= config.trustCountsUpTo) verdict.textContent = `${many}${found !== k ? `It looks like ${/^[aeiou]/.test(KINDS[found].one) ? "an" : "a"} ${KINDS[found].one}. ` : ""}This can be read. Cover it before you send it. Already sent it? Treat it as leaked.${rest}`;
+    else verdict.textContent = "That doesn't make blur safe, so cover it anyway. Already sent it? If it's a password or a code, change it." + rest;
   });
   // No AI needed: the cover is checked on the pixels themselves, right away.
   function fix() {

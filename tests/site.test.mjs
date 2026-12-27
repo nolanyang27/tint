@@ -235,6 +235,24 @@ test("a dot or a wrong kind of secret isn't called readable", async () => {
   assert.equal(await page.inputValue("#pic-kind"), "name");
 });
 
+test("each line in a box is checked as its own kind of text, and lines left unchecked are named", async () => {
+  const page = await open("picture", { size: { width: 1366, height: 1000 } }); await until(page, "#pic-verdict", "This can be read");
+  const lines = async (list, box) => {
+    const bytes = await page.evaluate(async list => {
+      const c = new OffscreenCanvas(900, 120 + list.length * 56), g = c.getContext("2d"); await document.fonts.load('28px "Open Sans"');
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#1c2330"; g.font = '28px "Open Sans"';
+      list.forEach(([t, sigma], i) => { g.filter = `blur(${sigma * 28}px)`; g.fillText(t, 150, 90 + i * 56); });
+      return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer()));
+    }, list);
+    await page.setInputFiles("#file", { name: "lines.png", mimeType: "image/png", buffer: Buffer.from(bytes) }); await idle(page); await page.selectOption("#pic-kind", "phone");
+    const b = await page.locator("#pic-canvas").boundingBox(), k = b.width / 900;
+    await page.mouse.move(b.x + box.x * k, b.y + box.y * k); await page.mouse.down(); await page.mouse.move(b.x + (box.x + box.w) * k, b.y + (box.y + box.h) * k, { steps: 5 }); await page.mouse.up();
+  };
+  // The phone number fits the kind that was picked but is blurred too hard to read. The name above it isn't.
+  await lines([["Mara Ellison", 0.15], ["(015) 555-0137", 0.6]], { x: 135, y: 55, w: 260, h: 110 }); await until(page, "#pic-verdict", "This is the worst one we found. It looks like a name. This can be read");
+  await lines(Array.from({ length: 10 }, (_, i) => [`(01${i}) 555-0137`, 0.15]), { x: 135, y: 55, w: 260, h: 560 }); await until(page, "#pic-verdict", "only the first 8 of the 10 lines");
+});
+
 test("a box around several lines covers every one of them, and the count is for the one that leaks most", async () => {
   const page = await open("picture"), secrets = ["Mara Ellison", "(415) 555-0137", "4000 1234 5678 9012", "tobin.novak@example.com"];
   for (const [step, sigma, sharp] of [[40, 0.15, -1], [56, 0.29, -1], [84, 0.15, -1], [84, 0.4, 1], [70, 0.29, 2]]) for (const shape of ["line", "box"]) {

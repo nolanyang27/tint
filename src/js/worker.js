@@ -24,7 +24,13 @@ async function boot({ fonts }) {
   // Hand over the downloaded weights, and keep what last went in and out for "How it works".
   const create = async (_, how) => {
     const session = await ort.InferenceSession.create(new Uint8Array(model), how);
-    return { run: async feeds => { const out = await session.run(feeds); last = { strip: feeds.strip, scores: out.scores }; return out; } };
+    // The same strip is asked about once per kind of text. The network's answer doesn't depend on the kind, so run it once.
+    const seen = [], same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    return { run: async feeds => {
+      let out = seen.find(e => same(e.strip, feeds.strip.data))?.out;
+      if (!out) { const strip = feeds.strip.data.slice(); out = await session.run(feeds); seen.push({ strip, out }); if (seen.length > 64) seen.shift(); }
+      last = { strip: feeds.strip, scores: out.scores }; return out;
+    } };
   };
   reader = await loadReader({ ort: { ...ort, InferenceSession: { create } }, base: at("../core/") });
   await reader.attackTyped("warm up", { font: fonts[0].family, fontPx: 32, hide: "gauss", strength: 0.1, kind: "any" });
