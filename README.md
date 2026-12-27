@@ -9,20 +9,20 @@
 ## Judges, start here
 
 1. Open [the site](https://tint-flame.vercel.app). A made-up phone number is already blurred, and the AI has already read it. Press **Show** to check its answer.
-2. Drag the slider, or switch to Pixelate, and watch the number of guesses the AI needs go up.
+2. Drag the slider to the right. The reading falls apart, and the number of guesses the AI needs climbs.
 3. Press **Cover it properly**. There's nothing left to read, and the cover is the same size whatever you typed.
 
-**At the median default blur on a sharp (2x) screen, the AI read 66% of 1,400 made-up secrets exactly, in typefaces it never trained on.** That's 78% on the three sans-serif typefaces and 31% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read none, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
+**Screenshot apps blur text at a default strength. At the median of those defaults, on a sharp (2x) screen, the AI read 66% of 1,400 made-up secrets exactly.** It never trained on the four typefaces. That's 78% on the three sans-serifs and 31% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read none, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
 
 ## What it does
 
 | Screen | What happens |
 |---|---|
 | **Try it** | Type a secret, pick blur or pixelation and drag the slider. The AI reads it live, and a leak meter shows how many guesses it would likely need. Past 1,000 it says "Still not safe". |
-| **Check a picture** | Open a screenshot and mark the blurred part. You get the risk, never the text. Cover it, then copy or save a clean image without metadata. |
+| **Check a picture** | Open a screenshot and mark the blurred part, one line or several. You get the risk, never the text. Cover it, then copy or save a clean image without metadata. |
 | **How it works** | One made-up phone number goes through the network step by step, and 1,000 recorded readings in our tuning typefaces sit on one screen. |
 
-Others have shown that blur can be read, and [PixelProof](https://github.com/aaditripi18/pixelproof) is the closest project we know. Tint reads text you type yourself, live, without being told the font, and counts the guesses it needs. More under [Prior work](#prior-work).
+**What's different here:** the AI isn't told the font, the count of guesses it needs has been tested, and the cover hides the length. Others have done each part in some form, and [PixelProof](https://github.com/aaditripi18/pixelproof) is the closest project we know, but we found no other tool that does all three. More under [Prior work](#prior-work).
 
 ## How it works
 
@@ -39,7 +39,7 @@ flowchart LR
 
 - **Network.** Convolutional layers, then four attention layers, with a CTC output, about 4.2 million weights. Trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
 - **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it, shown as the number of guesses our AI needs. Above 100 million it takes in more than 90%, because the largest counts ran too low on typefaces the network never saw. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
-- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it, or when no other line starts where the text does, as with right-aligned text. The cover's width doesn't follow the text, but its height can vary a little. See [`src/js/cover.js`](src/js/cover.js).
+- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. A box around several lines covers all of them. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it, or when no other line starts where the text does, as with right-aligned text. The whole-line cover's width says nothing about the text, but its height can vary a little. See [`src/js/cover.js`](src/js/cover.js).
 - **Browser.** ONNX Runtime Web in a worker. Tests check that it matches the Python version.
 
 ## Results
@@ -65,11 +65,11 @@ The 78% and 31% split is provisional until the final test. Saving as JPEG at qua
 | Check | Result |
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
-| Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. [Table](docs/cover-test.md) |
+| Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. One box around two to five blurred lines covered every line in 320 of 320. [Table](docs/cover-test.md) |
 | Pictures saved by real apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 11 of 12, an older KDE Spectacle 11 of 12, swappy 1 of 12. On a normal screen, 0 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box. With a cover whose size says nothing it's 1.2%, the same as guessing blind. We calculated that one (10 out of 868), we didn't measure it |
 | Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
-| By eye: one person, the same 24 pictures, 3 at each of 8 strengths. Both were told the kind of secret | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
+| By eye: one person, the same 24 pictures of phone numbers, names and codes, 3 at each of 8 strengths. Both were told the kind of secret. Capitals, spaces and punctuation didn't count | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
 | Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 10.5%. 6x6: 78.9%, 55.3%. 8x8: 97.7%, 91.4%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
 | A search told the exact font, size, position, blur or block size, and phone number format. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 at blur 0.29 and 0 of 12 at pixelation 0.39. We didn't try that at the two normal-screen strengths |
 | Speed | 32 to 98 ms per reading in Chromium, on one thread of a server CPU |
@@ -83,11 +83,11 @@ The tool defaults come from source code. The blur medians cover nine apps, two o
 
 ## Why there is no unblur tool here
 
-Tint reads a secret back only when you typed that secret into the page. For an uploaded picture, the part that runs the AI sends back numbers and never text, and the built site exports nothing that can be called to read one.
+Tint reads a secret back only when you typed that secret into the page. For an uploaded picture, the part that runs the AI sends the page numbers and never text, so there is no reading to show, log or save.
 
 The repository has no ready-made tool that takes a picture and prints its text. The training and test code does decode text, because that is how we score the network, but it only works on made-up secrets it drew itself. None of those scripts opens a picture file. We left that step out on purpose. Tint is meant to get people to stop trusting blur, not to read their screenshots.
 
-The network and its code are public, so a determined person could still build an attack from them, just as they could from research published since 2016. That is one more reason to use a solid cover.
+The network and its code are public, so a determined person who changes the code could still build an attack from them, just as they could from research published since 2016. That is one more reason to use a solid cover.
 
 **A low reading from Tint is not proof that a blur is safe.** The search in the table above reads strengths our network can't, once it's told the font. Only a solid cover removes the text.
 
