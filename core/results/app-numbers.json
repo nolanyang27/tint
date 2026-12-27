@@ -98,5 +98,106 @@
    "phones_only": 0.0,
    "before": 0.0
   }
- ]
+ ],
+ "final": {
+  "covers": "The one-time final test, on eight typefaces never trained or tuned on: Arimo, Inter, Roboto, Source Serif 4, Figtree, Asap, Hind and Bitter. Same kinds of secret. 'before' is version 1 on the same pictures. All in percent.",
+  "rows": [
+   {
+    "hide": "gauss",
+    "strength": 0.15,
+    "pictures": 1400,
+    "right": 97.6,
+    "low": 96.6,
+    "high": 98.3,
+    "sans_only": 97.6,
+    "serif_only": 97.4,
+    "phones_only": 99.0,
+    "before": 83.6
+   },
+   {
+    "hide": "gauss",
+    "strength": 0.2,
+    "pictures": 1400,
+    "right": 94.4,
+    "low": 93.0,
+    "high": 95.4,
+    "sans_only": 95.8,
+    "serif_only": 90.0,
+    "phones_only": 98.0,
+    "before": 66.2
+   },
+   {
+    "hide": "gauss",
+    "strength": 0.29,
+    "pictures": 1400,
+    "right": 69.3,
+    "low": 66.8,
+    "high": 71.6,
+    "sans_only": 73.4,
+    "serif_only": 56.9,
+    "phones_only": 87.5,
+    "before": 21.4
+   },
+   {
+    "hide": "gauss",
+    "strength": 0.54,
+    "pictures": 1400,
+    "right": 0.1,
+    "low": 0.0,
+    "high": 0.5,
+    "sans_only": 0.2,
+    "serif_only": 0.0,
+    "phones_only": 0.0,
+    "before": 0.0
+   },
+   {
+    "hide": "blocks",
+    "strength": 0.15,
+    "pictures": 1400,
+    "right": 96.9,
+    "low": 95.8,
+    "high": 97.7,
+    "sans_only": 97.2,
+    "serif_only": 95.7,
+    "phones_only": 100.0,
+    "before": 80.6
+   },
+   {
+    "hide": "blocks",
+    "strength": 0.2,
+    "pictures": 1400,
+    "right": 83.1,
+    "low": 81.1,
+    "high": 85.0,
+    "sans_only": 86.6,
+    "serif_only": 72.9,
+    "phones_only": 94.0,
+    "before": 45.0
+   },
+   {
+    "hide": "blocks",
+    "strength": 0.39,
+    "pictures": 1400,
+    "right": 2.1,
+    "low": 1.4,
+    "high": 3.0,
+    "sans_only": 2.6,
+    "serif_only": 0.6,
+    "phones_only": 6.0,
+    "before": 0.3
+   },
+   {
+    "hide": "blocks",
+    "strength": 0.57,
+    "pictures": 1400,
+    "right": 0.0,
+    "low": 0.0,
+    "high": 0.3,
+    "sans_only": 0.0,
+    "serif_only": 0.0,
+    "phones_only": 0.0,
+    "before": 0.0
+   }
+  ]
+ }
 }
