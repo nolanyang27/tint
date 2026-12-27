@@ -2,7 +2,7 @@
 
 ## The final test
 
-Run once, Saturday at 7:00 pm Pacific, after everything was frozen, on the exact file the website uses. Eight typefaces nobody trained or tuned on: Arimo, Inter, Roboto and Source Serif 4, which the site shows, and Figtree, Asap, Hind and Bitter, which were never used anywhere before. The rules were committed that morning in `blurcore/final_test.py`. 1,400 pictures per row, whole secret exactly right, and names never used in training or tuning.
+Run once, Saturday at 7:00 pm Pacific, after everything was frozen, on the exact file the website uses. Eight typefaces nobody trained or tuned on: Arimo, Inter, Roboto and Source Serif 4, which an early version of the site showed, and Figtree, Asap, Hind and Bitter, which were never used anywhere before. The rules were committed that morning in `blurcore/final_test.py`. 1,400 pictures per row, whole secret exactly right, and names never used in training or tuning.
 
 | Hiding | Final version | Version 1 | Sans-serif only | Serif only | Phones only |
 |---|---|---|---|---|---|
@@ -18,10 +18,10 @@ Run once, Saturday at 7:00 pm Pacific, after everything was frozen, on the exact
 A star marks the median default of real tools.
 
 - **Our goal was 70% at blur 0.29, and we just missed it.** The narrower claim we wrote down in advance, sans-serif typefaces, passes.
-- **At the other three typical strengths the network fails.** That does not make them safe: a search that is told the typeface still reads 84% or more of phone numbers there.
+- **At the other three median defaults the network fails.** That does not make them safe: a search that is told the typeface still reads 84% or more of phone numbers there.
 - By typeface at blur 0.29: Roboto 81%, Figtree 78%, Inter 73%, Asap 72%, Arimo 71%, Bitter 70%, Hind 65%, Source Serif 4 43%. The four never shown anywhere: 71.4% [68%-75%].
 - The leak meter claims 90%. The secret was in its group 96.4% [96%-97%] of the time, over 11,200 pictures at these eight settings.
-- Earlier contact with the four shown typefaces is listed at the top of `blurcore/final_test.py`. No weights or calibration came from it.
+- Earlier contact with the four the site once showed is listed at the top of `blurcore/final_test.py`. No weights or calibration came from it.
 
 Everything below was measured on the tuning typefaces, before the final test.
 
