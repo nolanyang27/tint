@@ -88,7 +88,7 @@
       }
     ]
   },
-  "toolsNote": "Default settings read from each tool's code, on 14-pixel text, or 28 on a 2x screen. This page draws a smooth blur of that strength, and a tool's own can look different.",
+  "toolsNote": "Default settings read from each app's code, on 14-pixel text, or 28 on a 2x screen. This page draws a smooth blur of that strength, and an app's own can look different.",
   "cover": {
     "color": [
       27,
@@ -115,7 +115,7 @@
       {
         "test": "Blur",
         "strength": 0.29,
-        "where": "the median tool default, sharp screen",
+        "where": "middle default of 9 apps, sharp screen",
         "right": 66,
         "low": 63,
         "high": 68,
@@ -125,7 +125,7 @@
       {
         "test": "Blur",
         "strength": 0.54,
-        "where": "the median tool default, normal screen",
+        "where": "middle default of 9 apps, normal screen",
         "right": 0,
         "low": 0,
         "high": 0.3,
@@ -145,7 +145,7 @@
       {
         "test": "Pixelate",
         "strength": 0.39,
-        "where": "the median tool default, sharp screen",
+        "where": "middle default of 7 apps, sharp screen",
         "right": 3,
         "low": 2,
         "high": 4,
@@ -155,7 +155,7 @@
       {
         "test": "Pixelate",
         "strength": 0.57,
-        "where": "the median tool default, normal screen",
+        "where": "middle default of 7 apps, normal screen",
         "right": 0,
         "low": 0,
         "high": 0.3,

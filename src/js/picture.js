@@ -46,6 +46,7 @@ export function startPicture(config, ready) {
     const f = Math.min(1, Math.sqrt(MOST_PIXELS / (w * h)));
     work.width = view.width = Math.round(w * f); work.height = view.height = Math.round(h * f);
     screen.style.minHeight = ""; $("sheet").classList.toggle("tall", h > 3 * w);   // a long scrolling screenshot keeps its width and scrolls
+    $("open-hint").classList.remove("wrong");
     $("open-hint").textContent = f < 1 ? `That picture is very large, so we're working on a ${work.width} by ${work.height} copy.` : openWords;
     wx.fillStyle = "#fff"; wx.fillRect(0, 0, work.width, work.height);   // see-through pictures are shown on white
     wx.drawImage(source, 0, 0, work.width, work.height);
@@ -200,7 +201,7 @@ export function startPicture(config, ready) {
   async function open(file) {
     if (!file) return;
     try { const b = await createImageBitmap(file); lossy = await addsSpeckle(file); own = true; load(b, b.width, b.height); b.close(); $("pic-example").hidden = true; }
-    catch { $("open-hint").textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
+    catch { $("open-hint").classList.add("wrong"); $("open-hint").textContent = "This file isn't a picture your browser can open. Try a PNG or JPEG."; }
   }
   $("file").onchange = e => { open(e.target.files[0]); e.target.value = ""; };
   const sheet = $("sheet");
