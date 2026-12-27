@@ -1,6 +1,6 @@
 # Tint
 
-**Tint is for people who send customer screenshots. Its own AI tries to read your blur, shows what still leaks, then covers the text and its length.** Everything runs in your browser. Nothing is uploaded.
+**Tint is for people who send customer screenshots. Its own AI tries to read your blur, shows what still leaks, then covers it with a block built to hide its length.** Everything runs in your browser. Nothing is uploaded.
 
 ![A blurred phone number with the AI's exact reading underneath](docs/try-it.png)
 
@@ -10,9 +10,9 @@
 
 1. Open [the site](https://tint-flame.vercel.app). A made-up phone number is already blurred, and the AI has already read it. Press **Show** to check its answer.
 2. Drag the slider to the right. The reading falls apart, and the number of guesses the AI needs climbs.
-3. Press **Cover it properly**. There's nothing left to read, and the cover is the same size whatever you typed.
+3. Press **Cover it properly**. There's nothing left to read, and on this screen the cover is the same size whatever you typed.
 
-**Screenshot apps blur text at a default strength. At the median of those defaults, on a sharp (2x) screen, the AI read 66% of 1,400 made-up secrets exactly.** It never trained on the four typefaces. That's 78% on the three sans-serifs and 31% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read none, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
+**Screenshot apps blur text at a default strength. At the median of those defaults, on a sharp (2x) screen, the AI read 71% of 1,400 made-up secrets exactly.** It never trained on the four typefaces. That's 81% on the three sans-serifs and 43% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read 1 of 2,800, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
 
 ## What it does
 
@@ -22,7 +22,7 @@
 | **Check a picture** | Open a screenshot and mark the blurred part, one line or several. You get the risk, never the text. Cover it, then copy or save a clean image without metadata. |
 | **How it works** | One made-up phone number goes through the network step by step, and 1,000 recorded readings in our tuning typefaces sit on one screen. |
 
-**What's different here:** the AI isn't told the font, the count of guesses it needs has been tested, and the cover hides the length. Others have done each part in some form, and [PixelProof](https://github.com/aaditripi18/pixelproof) is the closest project we know, but we found no other tool that does all three. More under [Prior work](#prior-work).
+**What's different here:** the AI isn't told the font, the count of guesses it needs has been tested, and the cover is built to hide the length. Others have done each part in some form, and [PixelProof](https://github.com/aaditripi18/pixelproof) is the closest project we know, but we found no other tool that does all three. More under [Prior work](#prior-work).
 
 ## How it works
 
@@ -48,31 +48,31 @@ Every test uses made-up secrets, typefaces the network never trained on, and nam
 
 | Test | Strength | Tint | 95% range | Version 1, same pictures |
 |---|---|---|---|---|
-| Blur, about the default in Greenshot and GIMP on a normal screen | 0.10 | 98% | 98 to 99% | 95% |
-| Blur | 0.20 | 92% | 91 to 94% | 73% |
-| **Blur, median tool default on a sharp (2x) screen** | **0.29** | **66%** | 63 to 68% | 24% |
-| Blur, median tool default on a normal screen | 0.54 | 0% | 0 to 0.3% | 0% |
-| Pixelation | 0.20 | 82% | 80 to 84% | 48% |
-| Pixelation, median tool default on a sharp (2x) screen | 0.39 | 2.9% | 2 to 4% | 0.4% |
+| Blur, about the default in Greenshot and GIMP on a normal screen | 0.10 | 99% | 98 to 99% | 95% |
+| Blur | 0.20 | 94% | 92 to 95% | 73% |
+| **Blur, median tool default on a sharp (2x) screen** | **0.29** | **71%** | 69 to 74% | 24% |
+| Blur, median tool default on a normal screen | 0.54 | 0.1% | 0 to 0.4% | 0% |
+| Pixelation | 0.20 | 85% | 83 to 87% | 48% |
+| Pixelation, median tool default on a sharp (2x) screen | 0.39 | 3.7% | 3 to 5% | 0.4% |
 | Pixelation, median tool default on a normal screen | 0.57 | 0% | 0 to 0.3% | 0% |
 
-Each row is 1,400 secrets: phone numbers, cards, codes, names, emails, addresses and random strings in equal parts. Version 1 had 15 training typefaces and no attention layers. The network now has 60 and four, and about 7.5 hours of training in all, on a 4-core CPU.
+Each row is 1,400 secrets: phone numbers, cards, codes, names, emails, addresses and random strings in equal parts. Version 1 had 15 training typefaces and no attention layers. The network now has 60 and four, and about 16.4 hours of training in all, on a 4-core CPU. It is the average of two networks' weights: one trained longer, and one that also practiced on a copy of swappy's filter, added after the real app beat us.
 
-The table mixes seven kinds of secret. The four median rows use 28-pixel text for a sharp screen and 14-pixel text for a normal one. The 0.10 and 0.20 rows use random sizes from 12 to 56 pixels. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so they are a different test: 714 of 1,000 at blur 0.29, and 1 of 1,000 at 0.54.
+The table mixes seven kinds of secret. The four median rows use 28-pixel text for a sharp screen and 14-pixel text for a normal one. The 0.10 and 0.20 rows use random sizes from 12 to 56 pixels. The 1,000 dots on the site are phone numbers only, on 32-pixel text, so they are a different test: 761 of 1,000 at blur 0.29, and none at 0.54.
 
-The 78% and 31% split is provisional until the final test. Saving as JPEG at quality 90 brings the 66% down to 52% (560 pictures).
+The 81% and 43% split is provisional until the final test. Saving as JPEG at quality 90 brings the 71% down to 57% (560 pictures).
 
 | Check | Result |
 |---|---|
-| Leak meter, when it claims 90% | The true secret was in the group for 93.1% of 2,016 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: promo codes 88%, counts above 10,000 89% |
+| Leak meter, when it claims 90% | The true secret was in the group for 93.0% of 2,240 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: our copy of swappy's filter on a sharp screen 87.5%, promo codes 88% |
 | Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. One box around two to five blurred lines covered every line in 320 of 320. [Table](docs/cover-test.md) |
-| Pictures saved by real apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 11 of 12, an older KDE Spectacle 11 of 12, swappy 1 of 12. On a normal screen, 0 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
+| Pictures saved by real apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 12 of 12, an older KDE Spectacle 12 of 12, swappy 3 of 12. We trained on swappy's kind of blur after an earlier version got 1 of these 12. On a normal screen, 1 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box. With a cover whose size says nothing it's 1.2%, the same as guessing blind. We calculated that one (10 out of 868), we didn't measure it |
-| Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 94%. Blur 0.29: 0%, Tint 65% |
+| Tesseract, best of four tries, 140 of the same pictures per strength | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 98%. Blur 0.29: 0%, Tint 69% |
 | By eye: one person, the same 24 pictures of phone numbers, names and codes, 3 at each of 8 strengths. Both were told the kind of secret. Capitals, spaces and punctuation didn't count | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
-| Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 10.5%. 6x6: 78.9%, 55.3%. 8x8: 97.7%, 91.4%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
+| Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 9.1%. 6x6: 78.9%, 49.9%. 8x8: 97.7%, 87.9%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
 | A search told the exact font, size, position, blur or block size, and phone number format. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 at blur 0.29 and 0 of 12 at pixelation 0.39. We didn't try that at the two normal-screen strengths |
-| Speed | 32 to 98 ms per reading in Chromium, on one thread of a server CPU |
+| Speed | 28 to 71 ms per reading in Chromium, on one thread of a server CPU |
 | Network size | 4.24 million weights, 4.4 MB |
 
 The results table uses clean black text on white. The leak meter was checked on harder pictures, with varied colors, resizing and JPEG.
@@ -113,6 +113,14 @@ python tools/fetch_fonts.py                                         # downloads 
 python -m blurcore.train --name v1 --fonts train15 --minutes 45     # version 1
 python -m blurcore.evaluate --run v1 --split dev --n 300            # scores it on the tuning typefaces
 ```
+
+To score the exact network file the site uses, run this in `core` too. It needs no training and takes a minute or two:
+
+```
+python -m blurcore.evaluate --shipped --split dev --n 210
+```
+
+With 210 pictures per row, each result can land about 6 points either side of the table above, which used 1,400.
 
 The commands for the final network are in [`core/README.md`](core/README.md).
 
