@@ -161,7 +161,7 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 |---|---|
 | `src/` | The site's source |
 | `site/` | The site to host. Run `npm start` or `npm run build` first, which adds its scripts |
-| `src/kit/` | The cover on its own, for other apps. [How to use it](docs/use-the-cover.md) |
+| `src/kit/` | The cover on its own, for other apps. [How it works](docs/use-the-cover.md) |
 | `tests/` | End-to-end checks of the promises the page makes |
 | `core/blurcore/` | Secret generator, network, training, decoder, leak meter and tests |
 | `core/fonts/` | Font list, with the split and license of each one |
@@ -186,3 +186,4 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 - **Fonts:** 72 families from Google Fonts, used for training, tuning and testing, all under the SIL Open Font License 1.1. The list is in [`core/fonts/FONTS.md`](core/fonts/FONTS.md).
 - **Names:** 1990 US Census frequency lists, public domain. First and last names are paired at random.
 - **Libraries:** ONNX Runtime Web (MIT), ONNX and ONNX Runtime, PyTorch, NumPy, Numba, OpenCV, Pillow, Matplotlib, pytest, Playwright and esbuild. Tesseract (Apache 2.0), through pytesseract, is used only for comparison.
+- **This code:** no license has been chosen yet, so please ask before you reuse it.

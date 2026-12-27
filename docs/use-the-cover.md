@@ -1,6 +1,8 @@
-# Use the cover in your own app
+# How the cover works on its own
 
-If you make a screenshot app or a help desk, you can replace your blur button with Tint's cover. It's two files with nothing to install: [`src/kit/cover-text.js`](../src/kit/cover-text.js) and [`src/js/cover.js`](../src/js/cover.js). It works on plain pixels, in a browser or in Node. It contains no network, so it can't read anything.
+This code has no license yet, so please ask us before you use it in your own app.
+
+Tint's cover could take the place of the blur button in a screenshot app or a help desk. It's two files with nothing to install: [`src/kit/cover-text.js`](../src/kit/cover-text.js) and [`src/js/cover.js`](../src/js/cover.js). It works on plain pixels, in a browser or in Node. It contains no network, so it can't read anything.
 
 ```js
 import { coverText } from "./src/kit/cover-text.js";
