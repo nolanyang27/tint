@@ -12,7 +12,7 @@
 2. Drag the slider to the right. The reading falls apart, and the number of guesses the AI needs climbs.
 3. Press **Cover it properly**. There's nothing left to read, and on this screen the cover is the same size whatever you typed.
 
-**Screenshot apps blur text at a default strength. At the median of those defaults, on a sharp (2x) screen, the AI read 71% of 1,400 made-up secrets exactly.** It never trained on the four typefaces. That's 81% on the three sans-serifs and 43% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read 1 of 2,800, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
+**Screenshot apps blur text at a default strength. At the median of those defaults, on a sharp (2x) screen, the AI read 71% of 1,400 made-up secrets exactly.** It was told the kind of secret, such as a phone number, but not the typeface, and it never trained on these four. That's 81% on the three sans-serifs and 43% on the serif, a split we made after seeing the results. At the median defaults on a normal screen it read 1 of 2,800, and a miss doesn't mean a picture is safe. The code that scores it is [`core/blurcore/evaluate.py`](core/blurcore/evaluate.py), and the full table is under [Results](#results).
 
 ## What it does
 
@@ -66,10 +66,10 @@ The 81% and 43% split is provisional until the final test. Saving as JPEG at qua
 |---|---|
 | Leak meter, when it claims 90% | The true secret was in the group for 93.0% of 2,240 pictures (92 to 94%), in typefaces it wasn't adjusted on. Weakest: our copy of swappy's filter on a sharp screen 87.5%, promo codes 88%. In a separate check of opened pictures at blur 0.35 and 0.40, counts of 1,000 or less held the secret in only 27 of 38. Secrets that are nearly all 1s, such as 4111 1111 1111 1111, trip the network up even at light blur |
 | Cover, on 245 pictures with one line of text, 210 of them blurred, covered four ways each: seven backgrounds, seven strengths | The site said "Covered" for 944 of 980, and none of those had text left outside the cover. For the other 36 it said the edges still needed a look. One box around two to five blurred lines covered every line in 320 of 320. [Table](docs/cover-test.md) |
-| Pictures saved by real apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 12 of 12, an older KDE Spectacle 12 of 12, swappy 3 of 12. We trained on swappy's kind of blur after an earlier version got 1 of these 12. On a normal screen, 1 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
+| Pictures saved by three real Linux apps at their default blur: 12 made-up tickets per app on a sharp screen | Right on the first guess: ksnip 12 of 12, an older KDE Spectacle 12 of 12, swappy 3 of 12. We trained on swappy's kind of blur after an earlier version got 1 of these 12. On a normal screen, 1 of 36. ksnip's pixelation, 0 of 24. [Table and picture](docs/real-tools.md) |
 | Right surname in the top 10 of 868, for an attacker who knows the font and measures the box | 82% with a snug box. With a cover whose size says nothing it's 1.2%, the same as guessing blind. We calculated that one (10 out of 868), we didn't measure it |
 | Tesseract, best of four tries, on 140 other pictures per strength, the same ones for both. Tint was told the kind of secret and Tesseract wasn't | Blur 0.10: 60%, Tint 99%. Blur 0.15: 0%, Tint 98%. Blur 0.29: 0%, Tint 69% |
-| By eye: one person, the same 24 pictures of phone numbers, names and codes, 3 at each of 8 strengths. Both were told the kind of secret. Capitals, spaces and punctuation didn't count | 4 of 24 for the person, 20 for Tint. Too few for a claim about people in general |
+| By eye: one person, the same 24 pictures of phone numbers, names and codes, 3 at each of 8 strengths. Both were told the kind of secret. Capitals, spaces and punctuation didn't count | 4 of 24 for the person, 20 for Tint. On the 12 blurred ones alone, 3 and 11. Too few for a claim about people in general |
 | Closest published test, Garske and Noack (2022), share of pixelated texts read wrong | 4x4 blocks: theirs 65.6%, Tint 9.1%. 6x6: 78.9%, 49.9%. 8x8: 97.7%, 87.9%. This is our remake of their test, not their pictures. Their test used Arial, and ours used typefaces the network never saw |
 | A search told the exact font, size, position, blur or block size, and phone number format. 96 numbers per strength | Blur 0.29: 100%. Blur 0.54: 85%, or 57% after JPEG. Pixelation 0.39: 99%. Pixelation 0.57: 84%. This isn't our network, and it was given what a real attacker would have to find out. With the closest of 15 other fonts instead, it got 0 of 12 at blur 0.29 and 0 of 12 at pixelation 0.39. We didn't try that at the two normal-screen strengths |
 | Speed | 28 to 71 ms for a typical reading in Chromium, on one thread of a server CPU |
@@ -77,7 +77,7 @@ The 81% and 43% split is provisional until the final test. Saving as JPEG at qua
 
 The results table uses clean black text on white. The leak meter was checked on harder pictures, with varied colors, resizing and JPEG.
 
-The tool defaults come from source code. The blur medians cover nine apps, two of them Signal's phone apps, and the pixelation medians cover seven. For blur on desktop tools alone, the medians are 0.27 and 0.52. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Accuracy, leak meter, Tesseract and search results, with the raw test outputs, are in [`core/results/`](core/results/README.md).
+The tool defaults come from source code. The blur medians cover the nine apps whose code we could read, two of them Signal's phone apps, and the pixelation medians cover seven. For blur on desktop tools alone, the medians are 0.27 and 0.52. Sources are in [`docs/blur-strengths.md`](docs/blur-strengths.md). Accuracy, leak meter, Tesseract and search results, with the raw test outputs, are in [`core/results/`](core/results/README.md).
 
 **How the final test stayed fair.** Four typefaces (Arimo, Inter, Roboto and Source Serif 4) were set aside at the start and never used for training. An early version did read 1,000 phone numbers in them for a demo picture, and nothing was tuned on that. So the final test adds four more that no version had touched: Figtree, Asap, Bitter and Hind. We report the two groups separately. The final test is scored once, after the 7 pm freeze on December 26, so the tables above use the four tuning typefaces.
 
@@ -144,9 +144,10 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 - [Redaction Checker](https://maxintel.org/redaction-checker.html) guesses blurred or pixelated text in the browser with a search attack. You mark and type a readable word in the same font, and that font has to be installed on your computer. It shows its best guesses, and advises a solid box but doesn't add one. Tint isn't told the font, counts the guesses, never shows the text in an uploaded picture, and covers it.
 - [BlurShot](https://blurshot.io/unblur-image) redacts pictures in the browser and has a live demo that cracks a blurred or pixelated four-digit PIN when it knows the font.
 - [redacted.to](https://www.redacted.to/tools/text-unredactor/) guesses pixelated text in the browser once you pick from four fonts.
+- [Unredacter](https://github.com/BishopFox/unredacter) (2022) searches for pixelated text, given the font and size. [Depix](https://codeberg.org/spipm/Depixelization_poc/) matches pixel blocks to a sample in the same font.
 - [Hill, Zhou, Saul and Shacham (2016)](https://crysp.petsymposium.org/popets/2016/popets-2016-0047.pdf) recovered blurred and pixelated text with hidden Markov models and recommended solid bars.
 - [Garske and Noack (2022)](https://dl.gi.de/items/d8861544-22ae-4058-9fd9-f0a3bd8c7cb0/full) read pixelated passwords in Arial with a CNN, LSTM and CTC network.
-- [Vasa (2026, preprint)](https://www.preprints.org/manuscript/202612.0270) measured how much a box's size reveals about a surname, even with the font unknown.
+- [Vasa (2026, preprint)](https://www.preprints.org/manuscript/202612.0270) measured how much a box's size reveals about a surname, including, in its main test, with the font unknown.
 
 ## Credits and licenses
 
