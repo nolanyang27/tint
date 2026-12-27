@@ -100,26 +100,26 @@
   },
   "results": {
     "apps": "We also blurred made-up tickets in three real apps at their default settings, 12 per app on each kind of screen. On a sharp screen, our AI's first guess was right for all 12 from ksnip, all 12 from an older KDE Spectacle and 3 from swappy. It got only 1 of the swappy ones before we trained it on that kind of blur. On a normal screen it got 1 of 36.",
-    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in four typefaces our AI never trained on. We did use them to check progress. Three are sans-serif. The serif one is much harder: 43% at blur 29%. Saving as a JPEG makes it harder too. Where our AI reads almost nothing, the picture still holds clues, so it isn't safe.",
+    "note": "A result counts only if every character is right. Each row is 1,400 made-up secrets, from phone numbers to emails, in eight typefaces our AI never trained on. We ran this test once, after the AI was finished. Our goal was 70% at blur 29%, and we just missed it. There it read 73% in sans-serif typefaces and 57% in serif ones. Saving as a JPEG makes it harder too. Where our AI reads almost nothing, the picture still holds clues, so it isn't safe.",
     "rows": [
       {
         "test": "Blur",
         "strength": 0.15,
         "where": "a light blur",
-        "right": 97,
-        "low": 96,
+        "right": 98,
+        "low": 97,
         "high": 98,
-        "before": 89,
+        "before": 84,
         "n": "1,400"
       },
       {
         "test": "Blur",
         "strength": 0.29,
         "where": "middle default of 9 apps, sharp screen",
-        "right": 71,
-        "low": 69,
-        "high": 74,
-        "before": 24,
+        "right": 69,
+        "low": 67,
+        "high": 72,
+        "before": 21,
         "n": "1,400"
       },
       {
@@ -128,7 +128,7 @@
         "where": "middle default of 9 apps, normal screen",
         "right": 0.1,
         "low": 0,
-        "high": 0.4,
+        "high": 0.5,
         "before": 0,
         "n": "1,400"
       },
@@ -136,20 +136,20 @@
         "test": "Pixelate",
         "strength": 0.15,
         "where": "small blocks",
-        "right": 96,
-        "low": 95,
-        "high": 97,
-        "before": 86,
+        "right": 97,
+        "low": 96,
+        "high": 98,
+        "before": 81,
         "n": "1,400"
       },
       {
         "test": "Pixelate",
         "strength": 0.39,
         "where": "middle default of 7 apps, sharp screen",
-        "right": 4,
-        "low": 3,
-        "high": 5,
-        "before": 0.4,
+        "right": 2,
+        "low": 1,
+        "high": 3,
+        "before": 0.3,
         "n": "1,400"
       },
       {
