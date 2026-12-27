@@ -13,7 +13,7 @@ SPLITS = {
   # version 2 adds these
   "trainmore": "mulish cabin publicsans librefranklin manrope outfit urbanist plusjakartasans lexend titilliumweb archivo overpass exo2 signika oxygen quicksand nunito raleway sora spacegrotesk notoserif ebgaramond crimsonpro playfairdisplay librebaskerville zillaslab ibmplexmono sourcecodepro spacemono inconsolata comicneue atkinsonhyperlegible assistant varelaround carlito tinos gelasio redhatdisplay redhattext bevietnampro epilogue onest instrumentsans schibstedgrotesk hankengrotesk".split(),
   "dev": "opensans worksans albertsans ptserif".split(),
-  "test": "arimo inter roboto sourceserif4".split(),        # never trained on; also shown in the app
+  "test": "arimo inter roboto sourceserif4".split(),        # never trained on; an early version of the site showed them
   "sealed": "figtree asap bitter hind".split(),              # never trained on and never shown anywhere before the final test
 }
 def get(url):
