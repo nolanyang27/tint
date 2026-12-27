@@ -98,7 +98,7 @@ Scores by strength: `by-eye.json`.
 
 ## The cover
 
-The cover takes no text as input, so its picture can't depend on the secret. `v2-k5.json` checks the code does that (2,100 secrets, 1 picture). Its 1.2% for guessing a surname is arithmetic: equal boxes leave only a blind guess. The 82% for a tight box is a real measurement of text widths.
+The cover takes no text as input, so its picture can't depend on the secret. `v5-k5.json` checks the code does that (2,100 secrets, 1 picture). Its 1.2% for guessing a surname is arithmetic: equal boxes leave only a blind guess. The 82% for a tight box is a real measurement of text widths.
 
 ## Other files
 
