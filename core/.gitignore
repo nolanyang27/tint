@@ -3,3 +3,4 @@ runs/
 *.pt
 .pytest_cache/
 fonts/*/*.ttf
+results/rehearsal.json

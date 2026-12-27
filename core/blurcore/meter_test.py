@@ -9,7 +9,7 @@ import numpy as np, torch
 from .evaluate import KINDS7, RUNS, load, pictures, scores, wilson
 from .decode import read, truth, left
 from .picture import families
-CELLS = [("gauss", s) for s in (.1, .15, .2, .25, .29, .35, .54, 1., 1.5)] + [("blocks", s) for s in (.15, .2, .25, .3, .39, .5, .57, 1., 1.5)]
+CELLS = [("gauss", s) for s in (.1, .15, .2, .25, .29, .35, .54, 1., 1.5)] + [("blocks", s) for s in (.15, .2, .25, .3, .39, .5, .57, 1., 1.5)] + [("ramps3", .272), ("ramps2", .444)]
 
 def one(a):
     z, kind, text, temp = a; r = read(z, kind, temp, 400)
@@ -49,7 +49,7 @@ def main():
         s = (N >= lo) & (N < hi)
         if s.sum(): print(f"meter says {lo:g}-{hi:g} left: truth inside {hits[s].mean():.1%} of {s.sum()}"); report["by_left"].append(dict(lo=lo, hi=float(hi), inside=float(hits[s].mean()), n=int(s.sum())))
     for k in KINDS7: s = np.array([t["kind"] == k for t in D]); report.setdefault("kinds", {})[k] = float(hits[s].mean()); print(f"  {k}: inside {hits[s].mean():.1%} of {s.sum()}")
-    for hk in ("gauss", "blocks"):
+    for hk in dict.fromkeys(c[0] for c in CELLS):
         s = np.array([t["hide"] == hk for t in D]); print(hk, f"inside {hits[s].mean():.1%} of {s.sum()}"); report[hk] = float(hits[s].mean())
     k, n = int(hits.sum()), len(D); lo, hi = wilson(k, n); report.update(inside=k / n, lo=lo, hi=hi); print(f"all: claimed 90%, inside {k / n:.1%} [{lo:.1%}-{hi:.1%}] of {n}")
     print("median count for a phone number (out of 10 billion), by strength:"); report["phones"] = []

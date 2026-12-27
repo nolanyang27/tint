@@ -63,6 +63,12 @@ def blocks(img, b, ox, oy, smooth=False):
     if smooth: return cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)
     return np.repeat(np.repeat(m, hh, 0), ww, 1)
 
+def ramps(px, passes):
+    """The filter swappy really uses (render.c and algebra.c at bfba999): a 4 x 4 bell read out as one row of 16,
+    so four ramps side by side and not a smooth curve. At its own size it is 17 px wide. Here it is stretched to spread px."""
+    k = np.array([np.exp(-((x - 4) ** 2 + (y - 4) ** 2) / 19.22) for y in range(4) for x in range(4)] + [0.0]); f = px / (4.397 * np.sqrt(passes)); r = int(np.ceil(8 * f))
+    k = np.interp(np.arange(-r, r + 1) / f, np.arange(-8, 9), k, left=0, right=0) if abs(f - 1) > .01 else k; return (k / k.sum()).astype(np.float32)
+
 def hide(img, kind, px, rng):
     """img is float 0..255. px is sigma for blurs and block width for blocks."""
     if kind == "none" or px < 0.05: return img
@@ -74,6 +80,10 @@ def hide(img, kind, px, rng):
     if kind == "decay":  # exponential fall-off (ksnip); same spread as a Gaussian of this sigma
         r = int(np.ceil(px * 5)); k = np.exp(-np.abs(np.arange(-r, r + 1)) * np.sqrt(2) / px).astype(np.float32); k /= k.sum()
         return cv2.sepFilter2D(img, -1, k, k, borderType=cv2.BORDER_REPLICATE)
+    if kind in ("ramps2", "ramps3"):   # swappy: three rounds on a sharp screen, two on a normal one
+        n = int(kind[-1]); k = ramps(px, n)
+        for i in range(2 * n): img = np.floor(cv2.filter2D(img.astype(np.float32), -1, k[None] if i % 2 == 0 else k[:, None], borderType=cv2.BORDER_REPLICATE) + .01)
+        return img
     b = max(1, int(round(px)))
     if kind == "box1":
         d = max(1, int(round(px * np.sqrt(12)))); return cv2.blur(img, (d, d), borderType=cv2.BORDER_REPLICATE)
@@ -133,7 +143,8 @@ def sample(text, fam, rng, hide_kind, strength, size=None, weight=None, hard=Tru
     return prepare(img, size, float(rng.uniform(.9, 1.1)) if hard else 1.0, float(rng.uniform(-1, 1)) if hard else 0.0), img
 
 HIDE_KINDS = ["gauss", "box3", "box1", "blocks", "blocks_smooth", "none"]
-def random_hide(rng, top=1.0, vary=False):
+def random_hide(rng, top=1.0, vary=False, ramps=0.0):
+    if rng.random() < ramps: return str(rng.choice(["ramps2", "ramps3"])), float(rng.uniform(.12, .42) if rng.random() < .85 else rng.uniform(.42, 1.0))
     if vary:   # version 2: more tools, and most of the effort where reading is hard but possible
         kind = str(rng.choice(["gauss", "box3", "box1", "decay", "blocks", "blocks_smooth", "blocks_sampled", "none", "cover", "shape"], p=[.27, .12, .03, .03, .41, .05, .05, .02, .005, .015])); u = rng.random()
         if "blocks" in kind: return kind, float(rng.uniform(.16, .42) if u < .6 else rng.uniform(.08, .62) if u < .88 else rng.uniform(0, .1) if u < .91 else rng.uniform(.62, 1.6))
