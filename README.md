@@ -39,7 +39,7 @@ flowchart LR
 
 - **Network.** Convolutional layers, then four attention layers, with a CTC output, about 4.2 million weights. Trained from scratch on made-up secrets drawn as training runs. No pretrained weights. See [`core/blurcore/model.py`](core/blurcore/model.py) and [`core/blurcore/train.py`](core/blurcore/train.py).
 - **Leak meter.** The format rules and the network's scores give the probability of every secret that fits. The meter reports how many of the likeliest ones together hold 90% of it, shown as the number of guesses our AI needs. Above 100 million it takes in more than 90%, because the largest counts ran too low on typefaces the network never saw. That count is estimated by sampling, after Dell'Amico and Filippone's "Monte Carlo Strength Evaluation" (2015). See [`core/blurcore/decode.py`](core/blurcore/decode.py).
-- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. A box around several lines covers all of them. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it, or when no other line starts where the text does, as with right-aligned text. The whole-line cover's width says nothing about the text, but its height can vary a little. See [`src/js/cover.js`](src/js/cover.js).
+- **Cover.** A solid block at one fixed width, or across the whole line. Blur spreads past the letters, so the cover grows to take in the glow. A box around several lines covers all of them. When it can't tell text from background, as on a photo, it says so. It has limits. When lines sit close together or the text is on a small card, the cover can hide neighboring lines too, and the page usually says so. The whole-line cover hides the length best: the fixed box switches to a whole line when the text is too long for it, or when no other line starts where the text does, as with right-aligned text. The whole-line cover's width says nothing about the text, but its height can vary a little. See [`src/js/cover.js`](src/js/cover.js). Screenshot apps and help desks can use the same cover in [two small files](docs/use-the-cover.md) that can't read anything.
 - **Browser.** ONNX Runtime Web in a worker. Tests check that it matches the Python version.
 
 ## Results
@@ -122,6 +122,7 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 |---|---|
 | `src/` | The site's source |
 | `site/` | The site to host. Run `npm start` or `npm run build` first, which adds its scripts |
+| `src/kit/` | The cover on its own, for other apps. [How to use it](docs/use-the-cover.md) |
 | `tests/` | End-to-end checks of the promises the page makes |
 | `core/blurcore/` | Secret generator, network, training, decoder, leak meter and tests |
 | `core/fonts/` | Font list, with the split and license of each one |
