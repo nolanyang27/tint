@@ -109,7 +109,7 @@ export function startTry(config, ready) {
     const text = s.text;
     if (!check(text)) return blank();
     if (s.covered) return showCover(guessKind(text));
-    if (!alive) return preview();
+    if (!alive) { if (failed) unread(); return preview(); }
     const kind = guessKind(text);
     const r = await ask("typed", { text, opts: { font: s.font, fontPx: config.fontPx, hide: s.hide, strength: s.strength, kind, gridX: 0, gridY: 0 } });
     last = r;

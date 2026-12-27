@@ -38,3 +38,5 @@ Two to five blurred lines in one box, as PNG and JPEG, with both cover shapes. E
 | 1.8 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
 | 2.4 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
 | 3 | 16 / 0 | 16 / 0 | 16 / 0 | 16 / 0 |
+
+A harder test drew random pages, boxes, blurs and file types. Of 2,101 "Covered" results for a box around several lines, 2 left part of a marked line outside the cover. Both were forms with labels, wide line spacing, strong blur and JPEG. In one the leftover was a glow that can't be read but shows how long the lines are. In the other the box took in less than half of the first line.

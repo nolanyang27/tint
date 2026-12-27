@@ -360,6 +360,7 @@ test("without the AI, taking the cover off also takes back the word covered", as
   const context = await browser.newContext({ reducedMotion: "reduce" }), page = await context.newPage(); page.setDefaultTimeout(8000);
   await page.route("**/reader.onnx", r => r.abort()); await page.goto(SITE); await until(page, "#try-verdict", "didn't load");
   await page.click("#cover-it"); await until(page, "#try-stamp", "Covered"); await page.click("#cover-it"); await until(page, "#try-stamp", "No count without our AI");
+  await page.fill("#secret", ""); await until(page, "#try-stamp", "Waiting"); await page.fill("#secret", "555-0142"); await until(page, "#try-stamp", "No count without our AI");
   assert.match(await text(page, "#try-verdict"), /didn't load/); await context.close();
 });
 
