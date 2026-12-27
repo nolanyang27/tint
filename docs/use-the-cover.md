@@ -12,7 +12,7 @@ context.putImageData(picture, 0, 0);
 if (!result.covered) warn(result.why);
 ```
 
-Draw one box per line when you can. A box around several lines works too, but in our hardest random tests 2 of 2,101 of those left part of a marked line showing. The block grows past it to take in the glow of the blur, and stops in the clean gap before the next line when there is one.
+Draw one box per line when you can. A box around several lines works too, but in our hardest random tests 2 of 2,101 of those left part of a marked line showing. The block grows past the box to take in the glow of the blur, and stops in the clean gap before the next line when there is one.
 
 | Option | Default | What it does |
 |---|---|---|
