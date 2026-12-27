@@ -178,6 +178,7 @@ The commands for the final network are in [`core/README.md`](core/README.md).
 - [Unredacter](https://github.com/BishopFox/unredacter) (2022) searches for pixelated text, given the font and size. [Depix](https://codeberg.org/spipm/Depixelization_poc/) matches pixel blocks to a sample in the same font.
 - [Hill, Zhou, Saul and Shacham (2016)](https://crysp.petsymposium.org/popets/2016/popets-2016-0047.pdf) recovered blurred and pixelated text with hidden Markov models and recommended solid bars.
 - [Garske and Noack (2022)](https://dl.gi.de/items/d8861544-22ae-4058-9fd9-f0a3bd8c7cb0/full) read pixelated passwords in Arial with a CNN, LSTM and CTC network.
+- [Yicai (December 2026)](https://www.yicaiglobal.com/news/expert-suggests-complete-redaction-of-sensitive-content-after-gpt63-astra-cracks-pixel-censored-text) reported that a general AI, GPT-6.3 Astra, guessed most of a pixelated chat in 22 minutes with some text around it still visible. It failed on three texts without that context. The expert it quotes recommends solid blocks.
 - [Vasa (2026, preprint)](https://www.preprints.org/manuscript/202612.0270) measured how much a box's size reveals about a surname, including, in a separate test, with the font unknown.
 
 ## Credits and licenses
